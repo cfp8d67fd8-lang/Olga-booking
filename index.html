@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Olga 線上預約</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=Noto+Serif+TC:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
 <style>
   :root{--bg:#fbf7ee;--top:#f3ead6;--ink:#4a3a2e;--sub:#8a7663;--line:#e3d6bd;--card:#fffdf8;--gold:#a8823a;--goldbg:#f6ecd6;--ok:#5b7a5a;--off:#d3c7b3;--danger:#b4513a}
   *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans TC","PingFang TC",system-ui,sans-serif}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
   .wrap{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:110px}
   header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px 18px 8px}
   .brand{font-family:"Playfair Display","Noto Serif TC",serif;font-size:26px;font-weight:600;line-height:1.1}
@@ -41,8 +41,8 @@
   .msg.on{display:block}
   #menu{padding:0 18px}
   .cat{margin-top:22px}
-  .cat h3{font-family:"Noto Serif TC",serif;font-weight:700;font-size:20px;margin:0 0 8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
-  .cat h3 small{font:13px "Noto Sans TC",sans-serif;color:var(--sub)}
+  .cat h3{font-weight:700;font-size:20px;margin:0 0 8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+  .cat h3 small{font-size:13px;font-family:inherit;color:var(--sub)}
   .intro{margin:-2px 0 10px;font-size:14px}
   .intro p{margin:0 0 8px}
   .intro .fine{font-size:12.5px;color:var(--sub)}
@@ -57,7 +57,7 @@
   .it b{font-weight:500}
   .promo{display:inline-block;font-style:normal;margin-left:6px;font-size:12px;font-weight:700;color:#fff;background:var(--gold);border-radius:999px;padding:1px 8px;vertical-align:2px;white-space:nowrap}
   .it .pr{font-family:"Playfair Display",serif;font-size:21px;font-weight:500;white-space:nowrap}
-  .it .pr small{font:13px "Noto Sans TC",sans-serif;margin-left:3px;color:var(--sub)}
+  .it .pr small{font-size:13px;font-family:inherit;margin-left:3px;color:var(--sub)}
   .it .dur{font-size:12.5px;color:var(--sub)}
   .tiers{font-size:12.5px;color:var(--sub);display:flex;flex-wrap:wrap;gap:2px 8px}
   .tiers span{white-space:nowrap}
@@ -287,7 +287,6 @@ const okOpt=(i,k)=>!(i.ol&&i.ol[k])||i.ol[k].includes(state.len);
 const oi=i=>{let k=Math.min(state.o[i.id]||0,i.o.length-1);if(!okOpt(i,k)){k=i.o.findIndex((_,j)=>okOpt(i,j));if(k<0)k=0}return k};
 const raw=i=>i.o?i.o[oi(i)]:tiered(i)?i.p[state.len]:i.p;
 const price=i=>{const v=raw(i);return v==null?null:Math.max(0,v-STU(i))};
-const durOf=n=>{const m=(S.cfg&&S.cfg.durations)||{};return m[n]};
 
 function seg(el,opts,key,desc){el.innerHTML=opts.map((o,k)=>`<button type="button" aria-pressed="${state[key]===k}" data-k="${k}">${esc(o)}${desc?`<small>${esc(desc[k])}</small>`:""}</button>`).join("")}
 
@@ -304,9 +303,8 @@ function card(i){
   const na=price(i)==null;
   const sel=state.a[i.id]||[];
   const adds=i.ad&&i.ad.length&&q?`<span class="adds">${i.ad.map((a,k)=>(i.wa&&cutW&&a[3]==="w"&&!(scOk&&a[2]==="scalp"))?"":`<button type="button" class="addon" data-ad="${i.id}" data-k="${k}" aria-pressed="${sel.includes(k)}">${sel.includes(k)?"✓":"＋"} ${esc(a[0])} $${fmt(a[1])}</button>`).join("")}</span>`:"";
-  const d=durOf(i.n);
   return `<div class="it${q?" on":""}${na?" na":""}" role="button" tabindex="0" data-id="${i.id}" aria-pressed="${!!q}"${na?' aria-disabled="true"':""}>
-    <b>${esc(i.n)}${i.promo?`<span class="promo">${esc(i.badge||"活動價")}</span>`:""}</b><span class="pr">${na?`<small style="margin:0">${LENS[state.len]} 無此服務</small>`:`$${fmt(price(i))}`}${i.from?"<small>起</small>":""}${wasOf(i)?`<small><s>原價 $${fmt(wasOf(i))}</s></small>`:""}</span>${d?`<span class="dur">約 ${fmtDur(d)}</span>`:""}${tiers}${sub?`<span class="sub">${esc(sub)}</span>`:""}${adds}</div>`;
+    <b>${esc(i.n)}${i.promo?`<span class="promo">${esc(i.badge||"活動價")}</span>`:""}</b><span class="pr">${na?`<small style="margin:0">${LENS[state.len]} 無此服務</small>`:`$${fmt(price(i))}`}${i.from?"<small>起</small>":""}${wasOf(i)?`<small><s>原價 $${fmt(wasOf(i))}</s></small>`:""}</span>${tiers}${sub?`<span class="sub">${esc(sub)}</span>`:""}${adds}</div>`;
 }
 function renderMenu(){
   $("menu").innerHTML=menu.map(c=>`<div class="cat"><h3>${esc(c.cat)}${c.note?`<small>${esc(c.note)}</small>`:""}</h3>`+(c.intro?`<div class="intro">${c.intro}</div>`:"")+
@@ -383,11 +381,10 @@ $("menu").addEventListener("click",e=>{
 
 /* 目前選的項目：明細、合計、時長 */
 function calc(){
-  const rows=[];let base=0,coff=0,from=false,dur=0;
+  const rows=[];let base=0,coff=0,from=false;const dur=Number(S.cfg&&S.cfg.slotMin)||60;
   for(const id of Object.keys(state.q)){const i=find(id);if(!i||!state.q[id])continue;const p=price(i);if(p==null)continue;
     const ads=(state.a[id]||[]).filter(k=>i.ad&&i.ad[k]).map(k=>({n:i.ad[k][0],amt:i.ad[k][1]}));
     base+=p;ads.forEach(a=>base+=a.amt);if(CARE(i))coff+=Math.round(p*.15);if(i.from)from=true;
-    const d=durOf(i.n);dur+=(d===undefined?60:d);ads.forEach(a=>dur+=(durOf(a.n)||0));
     rows.push({i,name:i.n,opt:i.o?(i.od[oi(i)]||""):"",amt:p,ads,stu:!!STU(i)})}
   const total=base-coff;
   return {rows,base,coff,total,from,dur,priceText:`NT$${fmt(total)}${from?" 起":""}`};
@@ -395,13 +392,8 @@ function calc(){
 
 /* ========================= 預約流程 ========================= */
 const DEMO_CONFIG={shopName:"Olga",tagline:"懂妳・聽妳・訂製適合妳的髮型",address:"高雄市楠梓區後昌路1029號",
-  open:"11:00",close:"20:00",interval:30,closedWeekdays:[3],leadHours:3,days:30,cancelHours:24,offDays:[],
-  policy:"價格僅供參考，時間與價格會依髮長、髮況調整，以現場評估為準。\n要改時間的話，先在「我的預約」取消，再重新預約就可以。",
-  durations:{"洗髮":30,"剪髮（含洗）":60,"剪瀏海":15,"剪髮＋護髮":90,"頭皮養護":60,"頭皮養護＋剪髮":90,"頭皮養護＋護髮":90,"頭皮養護＋剪髮＋護髮":120,
-    "燙髮（含剪）":180,"染髮（不含剪）":120,"補染":90,"縮毛矯正（含剪）":180,"雙重燙（含剪）":240,"髮根燙澎":90,"單燙瀏海":60,
-    "角蛋白護髮":30,"日本高級 MILBON":45,"頂級京喚羽":60,"奢華黑曜光":60,"髮質淨化":30,
-    "全頭漂髮":120,"對半漂髮・1 次":180,"對半漂髮・2 次":240,"耳圈漂髮・1 次":150,"耳圈漂髮・2 次":210,"補漂":120,
-    "加購髮根燙澎":30,"升級洗髮・去除頭皮氣味":15,"加購頭皮養護":30,"加購剪髮":30,"加購頭皮隔離":10,"加購洗髮・一般洗":30,"加購洗髮・去除頭皮氣味":45,"加購洗髮・頭皮養護":60}};
+  open:"11:00",close:"20:00",interval:30,closedWeekdays:[3],leadHours:3,days:30,cancelHours:3,slotMin:60,offDays:[],
+  policy:"價格僅供參考，時間與價格會依髮長、髮況調整，以現場評估為準。\n要改時間的話，先在「我的預約」取消，再重新預約就可以。"};
 
 const S={cfg:null,step:1,date:null,time:null,visit:"",profile:null,demo:!API_URL,busyCache:{},submitting:false,result:null,mine:null,sure:null,from:1};
 const pad=n=>String(n).padStart(2,"0");
@@ -431,13 +423,13 @@ function idToken(){
 const demoBusy=(()=>{const o={},d=new Date();const add=(off,s,e)=>{const x=new Date(d);x.setDate(d.getDate()+off);(o[ymd(x)]=o[ymd(x)]||[]).push({start:s,end:e})};
   add(1,"13:00","16:00");add(2,"11:00","14:00");add(4,"14:30","17:30");return o})();
 const demoMine=[];
-function demoGet(p){if(p.action==="config")return{ok:true,config:DEMO_CONFIG};if(p.action==="busy")return{ok:true,busy:(demoBusy[p.date]||[])}}
+function demoGet(p){if(p.action==="config")return{ok:true,config:Object.assign({},DEMO_CONFIG,{busy:JSON.parse(JSON.stringify(demoBusy))})};if(p.action==="busyAll")return{ok:true,busy:JSON.parse(JSON.stringify(demoBusy))};if(p.action==="busy")return{ok:true,busy:(demoBusy[p.date]||[])}}
 function demoPost(b){return new Promise(res=>setTimeout(()=>{
   if(b.action==="book"){const c=calc(),id="DEMO"+String(Date.now()).slice(-5),end=toHM(toMin(b.start)+c.dur);
     (demoBusy[b.date]=demoBusy[b.date]||[]).push({start:b.start,end,id});
     demoMine.push({id,date:b.date,start:b.start,end,items:b.items.map(it=>it.name+(it.opt?"（"+it.opt+"）":"")+it.adds.map(a=>"＋"+a).join("")).join("、"),price:b.price,len:LENS[b.len],canCancel:true});
     res({ok:true,id,end})}
-  else if(b.action==="mine") res({ok:true,list:demoMine.slice(),cancelHours:24});
+  else if(b.action==="mine") res({ok:true,list:demoMine.slice(),cancelHours:3});
   else if(b.action==="cancel"){const i=demoMine.findIndex(x=>x.id===b.id);const bk=demoMine.splice(i,1)[0];
     Object.values(demoBusy).forEach(l=>{const j=l.findIndex(x=>x.id===b.id);if(j>=0)l.splice(j,1)});S.busyCache={};res({ok:true,booking:bk})}
 },500))}
@@ -445,17 +437,17 @@ function demoPost(b){return new Promise(res=>setTimeout(()=>{
 /* ---- 啟動 ---- */
 async function boot(){
   try{
+    const cfgP=apiGet({action:"config"});           // 先開始抓設定和空檔，同時初始化 LINE
     if(LIFF_ID&&window.liff){
       await liff.init({liffId:LIFF_ID});
       if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return}
-      try{S.profile=await liff.getProfile()}catch(e){}
+      liff.getProfile().then(p=>{S.profile=p;if(p&&p.displayName&&!$("fName").value)$("fName").value=p.displayName}).catch(()=>{});
     }
-    const {config}=await apiGet({action:"config"});
-    S.cfg=config;
+    const {config}=await cfgP;
+    S.cfg=config;S.busyCache=config.busy||{};S.busyAt=Date.now();
     $("shopName").textContent=config.shopName||"Olga";
     $("shopTag").textContent=config.tagline||"";
     if(S.demo) $("demoNote").style.display="block";
-    if(S.profile&&S.profile.displayName) $("fName").value=S.profile.displayName;
     render(); renderDates();
     $("loading").style.display="none";$("app").style.display="block";$("bar").style.display="block";
     go(location.hash==="#mine"?6:1);
@@ -463,9 +455,14 @@ async function boot(){
     $("loading").textContent="載入失敗，請稍後再試，或直接私訊 Olga 預約。";console.error(e);
   }
 }
+/* 背景更新空檔（不用等） */
+async function refreshBusy(){
+  try{const r=await apiGet({action:"busyAll",days:(S.cfg.days||30)+1});S.busyCache=r.busy||{};S.busyAt=Date.now();
+    if(S.step===2&&S.date){const keep=S.time;renderSlots();if(keep&&!$("slots").querySelector(`.slot[data-t="${keep}"]:not(.full)`)){S.time=null;toast("妳選的時間剛被約走了，請換一個");updateBar()}}}catch(e){}
+}
 
 /* ---- 步驟 2：日期時間 ---- */
-function dayClosed(d){return S.cfg.closedWeekdays.includes(d.getDay())||(S.cfg.offDays||[]).includes(ymd(d))}
+function dayClosed(d){const os=S.cfg.openSlots;if(os)return !(os[ymd(d)]||[]).length||(S.cfg.offDays||[]).includes(ymd(d));return S.cfg.closedWeekdays.includes(d.getDay())||(S.cfg.offDays||[]).includes(ymd(d))}
 function renderDates(){
   const box=$("dates");box.innerHTML="";const t=new Date();t.setHours(0,0,0,0);
   for(let i=0;i<S.cfg.days;i++){const d=new Date(t);d.setDate(t.getDate()+i);const off=dayClosed(d);
@@ -473,12 +470,10 @@ function renderDates(){
     el.innerHTML=`<div class="w">${i===0?"今天":"週"+WD[d.getDay()]}</div><div class="d">${d.getDate()}</div><div class="m">${d.getMonth()+1}月</div>`;
     if(!off) el.onclick=()=>pickDate(ymd(d));box.appendChild(el)}
 }
-async function pickDate(ds){
+function pickDate(ds){
   S.date=ds;S.time=null;
   $("dates").querySelectorAll(".date").forEach(e=>e.classList.toggle("sel",e.dataset.d===ds));
-  $("slots").innerHTML="";$("slotHint").textContent="查詢空檔中…";updateBar();
-  try{if(!S.busyCache[ds])S.busyCache[ds]=(await apiGet({action:"busy",date:ds})).busy;if(S.date===ds)renderSlots()}
-  catch(e){$("slotHint").textContent="查詢失敗，請再點一次日期。"}
+  renderSlots();updateBar();
 }
 function renderSlots(){
   const busy=(S.busyCache[S.date]||[]).map(b=>[toMin(b.start),toMin(b.end)]);
@@ -486,11 +481,13 @@ function renderSlots(){
   const now=new Date(),isToday=S.date===ymd(now);
   const earliest=isToday?now.getHours()*60+now.getMinutes()+Number(S.cfg.leadHours||0)*60:-1;
   let html="",any=false;
-  for(let m=open;m+dur<=close;m+=step){const ok=m>=earliest&&!busy.some(([s,e])=>m<e&&m+dur>s);if(ok)any=true;
+  const os=S.cfg.openSlots,list=os?(os[S.date]||[]).map(toMin):[];
+  if(!os)for(let m=open;m+dur<=close;m+=step)list.push(m);
+  for(const m of list){const ok=m>=earliest&&!busy.some(([s,e])=>m>=s&&m<e);if(ok)any=true;
     html+=`<div class="slot ${ok?"":"full"} ${S.time===toHM(m)?"sel":""}" data-t="${toHM(m)}">${toHM(m)}</div>`}
   $("slots").innerHTML=html;
   $("slots").querySelectorAll(".slot:not(.full)").forEach(el=>el.onclick=()=>{S.time=el.dataset.t;$("slots").querySelectorAll(".slot").forEach(x=>x.classList.toggle("sel",x===el));updateBar()});
-  $("slotHint").textContent=any?`妳選的項目約需 ${fmtDur(dur)}，顯示的是可以開始的時間。`:"這天已經沒有足夠的空檔了，換一天看看？";
+  $("slotHint").textContent=any?"選一個開始的時間，實際所需時間依現場狀況調整。":"這天已經約滿了，換一天看看？";
 }
 
 /* ---- 步驟 3：資料 ---- */
@@ -501,9 +498,9 @@ const phoneOk=()=>/^09\d{8}$/.test($("fPhone").value.replace(/[\s-]/g,""));
 /* ---- 步驟 4：確認 ---- */
 function itemsHTML(c){return c.rows.map(r=>`${esc(r.name)}${r.opt?`<small>${esc(r.opt)}</small>`:""}${r.ads.map(a=>`<small>＋${esc(a.n)}</small>`).join("")}`).join("<br>")}
 function summaryHTML(){
-  const c=calc(),end=toHM(toMin(S.time)+c.dur);
+  const c=calc();
   return `<div class="row"><span class="k">日期</span><span class="v">${dateText(S.date)}</span></div>
-    <div class="row"><span class="k">時間</span><span class="v">${S.time} – 約 ${end}</span></div>
+    <div class="row"><span class="k">時間</span><span class="v">${S.time}</span></div>
     <div class="row"><span class="k">髮長</span><span class="v">${LENS[state.len]}（${LDESC[state.len]}）${state.stu?"<small>學生</small>":""}</span></div>
     <div class="row"><span class="k">項目</span><span class="v">${itemsHTML(c)}</span></div>
     <div class="row"><span class="k">預估金額</span><span class="v"><span class="big">${c.priceText}</span>${c.coff?`<small>已含護髮 85 折 −$${fmt(c.coff)}</small>`:""}</span></div>
@@ -521,7 +518,7 @@ async function submit(){
       items:c.rows.map(r=>({name:r.name,opt:r.opt,adds:r.ads.map(a=>a.n)})),price:c.priceText+(c.coff?"（含護髮85折）":""),
       name:$("fName").value.trim(),phone:$("fPhone").value.replace(/[\s-]/g,""),visit:S.visit,note:$("fNote").value.trim(),
       idToken:idToken(),displayName:S.profile?S.profile.displayName:""};
-    const r=await apiPost(body);S.result=r;S.busyCache={};
+    const r=await apiPost(body);S.result=r;refreshBusy();
     const itemsTxt=c.rows.map(x=>x.name+x.ads.map(a=>"＋"+a.n).join("")).join("、");
     if(inClient()){try{await liff.sendMessages([{type:"text",text:
       `【預約完成】${dateText(S.date)} ${S.time}\n${itemsTxt}（髮長 ${LENS[state.len]}）\n預估 ${c.priceText}\n${body.name}　${body.phone}`+(body.note?`\n備註：${body.note}`:"")+`\n編號：${r.id}`}])}catch(e){}}
@@ -530,7 +527,7 @@ async function submit(){
     $("doneAddr").innerHTML=esc(S.cfg.address||"")+"<br>"+policyHTML();
     S.reset=true;go(5);
   }catch(e){
-    if(/已被預約|不可預約|太接近/.test(e.message)){S.busyCache={};toast(e.message+"，請重新選時間");go(2);pickDate(S.date)}
+    if(/已被預約|不可預約|太接近/.test(e.message)){toast(e.message+"，請重新選時間");S.time=null;go(2);refreshBusy()}
     else toast(e.message||"送出失敗，請再試一次");
   }finally{S.submitting=false;updateBar()}
 }
@@ -548,7 +545,7 @@ function renderMine(){
   if(!l.length){box.innerHTML=`<div class="empty">目前沒有預約。</div>`;return}
   const h=Number(S.cfg.cancelHours)||0;
   box.innerHTML=l.map(b=>`<div class="bk">
-    <div class="when">${dateText(b.date)} ${esc(b.start)}<span style="font-weight:400;color:var(--sub);font-size:14px"> – 約 ${esc(b.end)}</span></div>
+    <div class="when">${dateText(b.date)} ${esc(b.start)}</div>
     <div class="what">${esc(b.items)}</div>
     <div class="meta">髮長 ${esc(b.len)}・預估 ${esc(b.price)}・編號 ${esc(b.id)}</div>
     <div class="acts">${b.canCancel
@@ -561,7 +558,7 @@ $("mineList").addEventListener("click",async e=>{
   if(ask){S.sure=ask.dataset.ask;renderMine();return}
   if(no){S.sure=null;renderMine();return}
   if(cx){cx.disabled=true;cx.textContent="取消中…";
-    try{const r=await apiPost({action:"cancel",id:cx.dataset.cx,idToken:idToken()});const b=r.booking||{};S.busyCache={};
+    try{const r=await apiPost({action:"cancel",id:cx.dataset.cx,idToken:idToken()});const b=r.booking||{};refreshBusy();
       if(inClient()){try{await liff.sendMessages([{type:"text",text:`【取消預約】${dateText(b.date)} ${b.start}\n${b.items}\n編號：${b.id}`}])}catch(e2){}}
       toast("已取消預約");await loadMine();
     }catch(err){toast(err.message||"取消失敗");S.sure=null;renderMine()}
@@ -579,7 +576,7 @@ function go(n){
   $("stepLabel").textContent=LABELS[n];
   $("stepsBar").style.display=n>=5?"none":"flex";
   $("mineBtn").textContent=n===6?"返回預約":"我的預約";
-  if(n===2){if(!S.date){const f=$("dates").querySelector(".date:not(.off)");if(f)pickDate(f.dataset.d)}else renderSlots()}
+  if(n===2){if(Date.now()-(S.busyAt||0)>20000)refreshBusy();if(!S.date){const f=$("dates").querySelector(".date:not(.off)");if(f)pickDate(f.dataset.d)}else renderSlots()}
   if(n===4){$("summary").innerHTML=summaryHTML();$("policy").innerHTML=policyHTML()}
   if(n===6) loadMine();
   window.scrollTo({top:0,behavior:"smooth"});updateBar();
@@ -597,7 +594,7 @@ function updateBar(){
   pb.style.visibility=(n===1||n>=5)?"hidden":"visible";
   nb.textContent=n===4?(S.submitting?"送出中…":"確認預約"):n===5?"我的預約":n===6?"預約新的時段":"下一步";
   nb.disabled=!canNext();
-  if(n===1) info.innerHTML=state.len==null?"先選髮長":c.rows.length?`<b>${c.rows.length} 項</b>・約 ${fmtDur(c.dur)}<br><span class="tot">${c.priceText}</span>`:"點選想做的項目";
+  if(n===1) info.innerHTML=state.len==null?"先選髮長":c.rows.length?`<b>已選 ${c.rows.length} 項</b><br><span class="tot">${c.priceText}</span>`:"點選想做的項目";
   else if(n===2) info.innerHTML=S.time?`<b>${dateText(S.date)} ${S.time}</b>`:"選一個時間";
   else if(n===3) info.innerHTML=($("fPhone").value&&!phoneOk())?"手機格式：09 開頭共 10 碼":"";
   else if(n===4) info.innerHTML=`<span class="tot">${c.priceText}</span>`;
