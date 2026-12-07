@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Olga 線上預約</title>
+<style>
+  :root{
+    --bg:#fbf7ee; --card:#fffdf8; --ink:#4a3a2e; --sub:#8a7663; --line:#e3d6bd;
+    --accent:#a8823a; --accent-soft:#f6ecd6; --ok:#5b7a5a; --off:#cfc6bb;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans TC","PingFang TC","Heiti TC","Microsoft JhengHei",system-ui,sans-serif;
+    font-size:15px;line-height:1.55}
+  .wrap{max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding-bottom:96px}
+  header{padding:22px 20px 10px}
+  .brand{font-family:"Noto Serif TC","Songti TC",serif;font-size:22px;letter-spacing:.06em;font-weight:600}
+  .tagline{color:var(--sub);font-size:13px;letter-spacing:.12em;margin-top:2px}
+  .demo{margin:8px 20px 0;padding:8px 12px;border-radius:10px;background:#fff4d6;color:#7a5a12;font-size:12.5px}
+  .steps{display:flex;gap:6px;padding:16px 20px 6px}
+  .steps div{flex:1;height:4px;border-radius:4px;background:var(--line);transition:background .3s}
+  .steps div.on{background:var(--accent)}
+  .steplabel{padding:4px 20px 0;color:var(--sub);font-size:12.5px;letter-spacing:.08em}
+  h2{font-size:18px;margin:4px 20px 14px;font-weight:600}
+  section{display:none;animation:fade .25s ease}
+  section.show{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .lens{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 20px 14px}
+  .lens button{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:9px 2px;font:inherit;color:var(--ink);line-height:1.25}
+  .lens button b{display:block;font-size:17px}
+  .lens button small{font-size:11.5px;color:var(--sub)}
+  .lens button.sel{background:var(--ink);border-color:var(--ink);color:#fff}
+  .lens button.sel small{color:#e3d6bd}
+  .svc.na{opacity:.45;cursor:not-allowed;border-style:dashed}
+  .cat{margin:0 16px 6px}
+  .cat > button{width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:0;
+    padding:12px 4px;font:inherit;font-weight:600;color:var(--ink);border-bottom:1px solid var(--line)}
+  .cat > button .chev{transition:transform .2s;color:var(--sub)}
+  .cat.open > button .chev{transform:rotate(180deg)}
+  .cat .items{display:none;padding:10px 0 4px}
+  .cat.open .items{display:block}
+  .svc{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);
+    padding:13px 14px;margin-bottom:10px;cursor:pointer;transition:border-color .15s, background .15s}
+  .svc.sel{border-color:var(--accent);background:var(--accent-soft)}
+  .svc .chk{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--off);margin-top:1px;display:grid;place-items:center}
+  .svc.sel .chk{background:var(--accent);border-color:var(--accent)}
+  .svc.sel .chk::after{content:"";width:9px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+  .svc .name{font-weight:600}
+  .svc .meta{color:var(--sub);font-size:13px;margin-top:2px}
+  .svc .desc{color:var(--sub);font-size:12.5px;margin-top:4px}
+
+  .dates{display:flex;gap:8px;overflow-x:auto;padding:2px 20px 12px;scrollbar-width:none}
+  .dates::-webkit-scrollbar{display:none}
+  .date{flex:none;width:58px;padding:9px 0;border-radius:12px;background:var(--card);border:1.5px solid var(--line);text-align:center;cursor:pointer}
+  .date .w{font-size:12px;color:var(--sub)}
+  .date .d{font-size:18px;font-weight:600}
+  .date .m{font-size:11px;color:var(--sub)}
+  .date.sel{background:var(--ink);border-color:var(--ink);color:#fff}
+  .date.sel .w,.date.sel .m{color:#d8cfc6}
+  .date.off{opacity:.38;cursor:not-allowed}
+  .slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:4px 20px}
+  .slot{padding:10px 0;text-align:center;border-radius:10px;background:var(--card);border:1.5px solid var(--line);font-weight:500;cursor:pointer;font-variant-numeric:tabular-nums}
+  .slot.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+  .slot.full{color:var(--off);text-decoration:line-through;cursor:not-allowed;background:transparent}
+  .hint{color:var(--sub);font-size:13px;padding:8px 20px}
+  .empty{padding:24px 20px;color:var(--sub);text-align:center}
+
+  .form{padding:0 20px}
+  label.f{display:block;margin-bottom:14px}
+  label.f > span{display:block;font-size:13px;color:var(--sub);margin-bottom:6px}
+  input[type=text],input[type=tel],textarea{width:100%;font:inherit;padding:12px 13px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);outline:none}
+  input:focus,textarea:focus{border-color:var(--accent)}
+  textarea{min-height:92px;resize:vertical}
+  .seg{display:flex;gap:8px}
+  .seg button{flex:1;padding:11px 0;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font:inherit;color:var(--ink)}
+  .seg button.sel{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+  .photos{display:flex;gap:8px;flex-wrap:wrap}
+  .ph{width:76px;height:76px;border-radius:12px;background:var(--card) center/cover;border:1.5px solid var(--line);position:relative}
+  .ph button{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;border:0;background:var(--ink);color:#fff;font-size:13px;line-height:22px;padding:0}
+  .ph.add{display:grid;place-items:center;color:var(--sub);font-size:26px;border-style:dashed;cursor:pointer}
+  .note{font-size:12.5px;color:var(--sub);margin-top:6px}
+
+  .summary{margin:0 20px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:4px 16px}
+  .row{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:0}
+  .row .k{color:var(--sub);flex:none}
+  .row .v{text-align:right;font-weight:500}
+  .policy{margin:14px 20px 0;font-size:12.5px;color:var(--sub);line-height:1.7}
+
+  .done{text-align:center;padding:30px 24px 0}
+  .done .icon{width:64px;height:64px;border-radius:50%;background:var(--ok);margin:0 auto 16px;display:grid;place-items:center}
+  .done .icon::after{content:"";width:22px;height:11px;border:3px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(2px,-3px)}
+  .done h3{font-size:20px;margin:0 0 6px}
+  .done p{color:var(--sub);margin:0 0 20px}
+
+  .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(251,247,238,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line);
+    padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+  .bar .in{max-width:520px;margin:0 auto;display:flex;gap:10px;align-items:center}
+  .bar .info{flex:1;font-size:12.5px;color:var(--sub);line-height:1.4}
+  .bar .info b{color:var(--ink);font-size:14px}
+  .btn{border:0;border-radius:12px;padding:13px 20px;font:inherit;font-weight:600;cursor:pointer}
+  .btn.pri{background:var(--ink);color:#fff;min-width:120px}
+  .btn.pri:disabled{background:var(--off);cursor:not-allowed}
+  .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+  .loading{display:grid;place-items:center;min-height:50vh;color:var(--sub)}
+  .toast{position:fixed;left:50%;top:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;z-index:9;display:none;max-width:88vw}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand" id="shopName">Olga</div>
+    <div class="tagline" id="shopTag">懂妳・聽妳・訂製適合妳的髮型</div>
+  </header>
+  <div class="demo" id="demoNote" style="display:none">試用模式：預約不會真的送出，可以隨意點點看流程。</div>
+
+  <div id="loading" class="loading">載入中…</div>
+
+  <div id="app" style="display:none">
+    <div class="steps"><div></div><div></div><div></div><div></div></div>
+    <div class="steplabel" id="stepLabel"></div>
+
+    <section id="s1">
+      <h2>妳現在的髮長</h2>
+      <div class="lens" id="lens"></div>
+      <h2>想做什麼呢？<span style="font-weight:400;color:var(--sub);font-size:13px">（可複選）</span></h2>
+      <div id="svcList"></div>
+    </section>
+
+    <section id="s2">
+      <h2>選日期和時間</h2>
+      <div class="dates" id="dates"></div>
+      <div id="slots" class="slots"></div>
+      <div class="hint" id="slotHint"></div>
+    </section>
+
+    <section id="s3">
+      <h2>留下妳的資料</h2>
+      <div class="form">
+        <label class="f"><span>名字</span><input type="text" id="fName" placeholder="怎麼稱呼妳" autocomplete="name"></label>
+        <label class="f"><span>手機</span><input type="tel" id="fPhone" placeholder="09xx-xxx-xxx" autocomplete="tel" inputmode="tel"></label>
+        <div class="f" style="margin-bottom:14px"><span style="display:block;font-size:13px;color:var(--sub);margin-bottom:6px">第一次來嗎？</span>
+          <div class="seg" id="fVisit"><button data-v="第一次">第一次來</button><button data-v="回訪">來過了</button></div>
+        </div>
+        <label class="f"><span>想做的感覺／髮況（選填）</span>
+          <textarea id="fNote" placeholder="例如：想要自然一點的捲度、自然捲很膨、上次染過黑…"></textarea></label>
+        <div class="note" style="margin-top:-4px">有喜歡的髮型照片嗎？預約完直接傳到官方 LINE 聊天室給我。喜歡大於適合，見面時我們一起討論。</div>
+      </div>
+      </div>
+    </section>
+
+    <section id="s4">
+      <h2>確認預約內容</h2>
+      <div class="summary" id="summary"></div>
+      <div class="policy" id="policy"></div>
+    </section>
+
+    <section id="s5">
+      <div class="done">
+        <div class="icon"></div>
+        <h3>預約完成</h3>
+        <p id="doneText"></p>
+      </div>
+      <div class="summary" id="doneSummary"></div>
+      <div class="policy" id="doneAddr"></div>
+    </section>
+  </div>
+</div>
+
+<div class="bar" id="bar" style="display:none"><div class="in">
+  <button class="btn ghost" id="prevBtn">上一步</button>
+  <div class="info" id="barInfo"></div>
+  <button class="btn pri" id="nextBtn">下一步</button>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+/* ========= 設定：不用改這個檔案，LIFF ID 和後台網址都放在 LIFF 的 Endpoint URL 後面 =========
+   例：https://帳號.github.io/olga-booking/?liff=2001234567-AbCdEfGh&api=AKfycbx...
+   （api 可以填完整的 Apps Script 網址，或只填中間那段部署 ID） */
+const _q = new URLSearchParams(location.search);
+function _cfg(k){ let v=_q.get(k)||""; try{ if(v) sessionStorage.setItem("olga_"+k,v); else v=sessionStorage.getItem("olga_"+k)||""; }catch(e){} return v.trim(); }
+const LIFF_ID = _cfg("liff");
+const _api = _cfg("api");
+const API_URL = !_api ? "" : /^https?:\/\//.test(_api) ? _api : "https://script.google.com/macros/s/"+_api+"/exec";
+/* ==================================================================================== */
+
+// 試用模式用的範例資料（正式上線後，服務項目與營業時間都改在 Google 試算表裡設定）
+const DEMO_CONFIG = {
+  shopName: "Olga",
+  tagline: "懂妳・聽妳・訂製適合妳的髮型",
+  address: "高雄市楠梓區後昌路1029號",
+  open: "11:00", close: "20:00", interval: 30,
+  closedWeekdays: [1], leadHours: 3, days: 30, offDays: [],
+  policy: "價格僅供參考，時間與價格會依髮長、髮況調整，以現場諮詢為主。\n需要改期或取消，請直接在官方 LINE 私訊 Olga。",
+  services: [
+    {"cat": "洗剪", "name": "洗髮・一般洗＋潤絲", "min": 30, "p": [300, 300, 300, 300], "from": false, "desc": ""},
+    {"cat": "洗剪", "name": "洗髮・選擇適合的洗髮精＋瞬間護髮", "min": 30, "p": [350, 350, 350, 350], "from": false, "desc": ""},
+    {"cat": "洗剪", "name": "洗髮・去除頭皮氣味", "min": 45, "p": [600, 600, 600, 600], "from": false, "desc": "去除頭皮氣味＋選擇適合的洗髮精＋瞬間護髮"},
+    {"cat": "洗剪", "name": "剪髮（含洗）", "min": 60, "p": [600, 700, 700, 700], "from": true, "desc": "女生洗剪 700 起，含瞬間護髮・學生折 $100"},
+    {"cat": "洗剪", "name": "剪瀏海", "min": 15, "p": [100, 100, 100, 100], "from": false, "desc": ""},
+    {"cat": "洗剪", "name": "剪髮＋護髮", "min": 90, "p": [1450, 1450, 1450, 1450], "from": false, "desc": "活動價・含洗髮，洗髮升級深層洗・角蛋白護髮"},
+    {"cat": "頭皮保養", "name": "頭皮養護", "min": 60, "p": [1200, 1200, 1200, 1200], "from": false, "desc": "含洗髮・高周波＋頭皮角質凝膠"},
+    {"cat": "頭皮保養", "name": "頭皮養護＋剪髮", "min": 90, "p": [1400, 1400, 1400, 1400], "from": false, "desc": "活動價・頭皮精油＋去角質＋按摩＋淨化洗髮精＋瞬間護髮"},
+    {"cat": "頭皮保養", "name": "頭皮養護＋護髮", "min": 90, "p": [1850, 1850, 1850, 1850], "from": false, "desc": "活動價・含洗髮，洗髮升級深層洗・角蛋白護髮"},
+    {"cat": "頭皮保養", "name": "頭皮養護＋剪髮＋護髮", "min": 120, "p": [2250, 2250, 2250, 2250], "from": false, "desc": "活動價・含洗髮，洗髮升級深層洗・角蛋白護髮"},
+    {"cat": "燙髮・染髮・縮毛矯正", "name": "燙髮（含剪）", "min": 180, "p": [1700, 2000, 2300, 2300], "from": false, "desc": "年末限定價（12/31 止），含洗剪"},
+    {"cat": "燙髮・染髮・縮毛矯正", "name": "縮毛矯正（含剪）", "min": 180, "p": [1700, 2000, 2300, 2300], "from": false, "desc": "年末限定價（12/31 止），含洗剪"},
+    {"cat": "燙髮・染髮・縮毛矯正", "name": "雙重燙（含剪）", "min": 240, "p": [null, 2800, 3100, 3100], "from": false, "desc": "年末限定價（12/31 止），縮毛矯正＋燙捲，含洗剪"},
+    {"cat": "燙髮・染髮・縮毛矯正", "name": "染髮（不含剪）", "min": 120, "p": [1700, 2000, 2300, 2300], "from": false, "desc": "年末限定價（12/31 止），含一般洗髮"},
+    {"cat": "燙髮・染髮・縮毛矯正", "name": "補染", "min": 90, "p": [800, 800, 800, 800], "from": true, "desc": "依新生髮長度：3 公分內 800／3 公分以上 1000／5 公分以上 1200"},
+    {"cat": "燙髮・染髮・縮毛矯正", "name": "髮根燙澎", "min": 90, "p": [1500, 1500, 1500, 1500], "from": false, "desc": ""},
+    {"cat": "燙髮・染髮・縮毛矯正", "name": "單燙瀏海", "min": 60, "p": [500, 500, 500, 500], "from": true, "desc": ""},
+    {"cat": "加購（搭配燙染縮）", "name": "加購頭皮養護", "min": 30, "p": [1000, 1000, 1000, 1000], "from": false, "desc": "搭配燙髮、染髮、縮毛矯正、雙重燙"},
+    {"cat": "加購（搭配燙染縮）", "name": "加購髮根燙澎", "min": 30, "p": [1000, 1000, 1000, 1000], "from": false, "desc": "搭配燙髮、縮毛矯正"},
+    {"cat": "加購（搭配燙染縮）", "name": "加購剪髮", "min": 30, "p": [400, 400, 400, 400], "from": false, "desc": "搭配染髮"},
+    {"cat": "加購（搭配燙染縮）", "name": "加購頭皮隔離", "min": 10, "p": [300, 300, 300, 300], "from": false, "desc": "搭配染髮"},
+    {"cat": "頭髮保養（護髮）", "name": "角蛋白護髮", "min": 30, "p": [500, 1000, 1000, 1000], "from": false, "desc": "基礎保濕・不含洗髮"},
+    {"cat": "頭髮保養（護髮）", "name": "日本高級 MILBON", "min": 45, "p": [1000, 1500, 1800, 1800], "from": false, "desc": "增加柔軟度・不含洗髮"},
+    {"cat": "頭髮保養（護髮）", "name": "頂級京喚羽", "min": 60, "p": [1500, 2200, 2500, 2700], "from": false, "desc": "柔順度較佳，改善打結・不含洗髮"},
+    {"cat": "頭髮保養（護髮）", "name": "奢華黑曜光", "min": 60, "p": [1500, 2000, 2200, 2500], "from": false, "desc": "光澤度較佳・不含洗髮"},
+    {"cat": "頭髮保養（護髮）", "name": "髮質淨化", "min": 30, "p": [500, 500, 500, 500], "from": false, "desc": "限時優惠・代謝油脂、矽靈，增加護髮功效"},
+    {"cat": "漂髮", "name": "全頭漂髮", "min": 120, "p": [1000, 2000, 2500, 3000], "from": false, "desc": "不含上色，上色請另選染髮"},
+    {"cat": "漂髮", "name": "對半漂髮・1 次", "min": 180, "p": [null, 2000, 2500, 3000], "from": false, "desc": "已含上色"},
+    {"cat": "漂髮", "name": "對半漂髮・2 次", "min": 240, "p": [null, 2500, 3000, 3500], "from": false, "desc": "已含上色"},
+    {"cat": "漂髮", "name": "耳圈漂髮・1 次", "min": 150, "p": [null, 1700, 2000, 2500], "from": false, "desc": "已含上色"},
+    {"cat": "漂髮", "name": "耳圈漂髮・2 次", "min": 210, "p": [null, 2000, 2500, 3000], "from": false, "desc": "已含上色"},
+    {"cat": "漂髮", "name": "補漂", "min": 120, "p": [1000, 1000, 1000, 1000], "from": true, "desc": "依新生髮長度：3 公分內 1000／3 公分以上 1200／5 公分以上 1500／10 公分 2000"}
+  ]
+};
+
+const S = { cfg:null, step:1, len:null, sel:new Set(), date:null, time:null, visit:"", profile:null, demo:!API_URL, busyCache:{}, submitting:false, result:null };
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2,"0");
+const toMin = t => { const [h,m] = String(t).split(":").map(Number); return h*60+m; };
+const toHM = m => pad(Math.floor(m/60))+":"+pad(m%60);
+const ymd = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const WD = ["日","一","二","三","四","五","六"];
+function toast(msg,ms=2600){ const t=$("toast"); t.textContent=msg; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none",ms); }
+
+/* ---------- API ---------- */
+async function apiGet(params){
+  if(S.demo) return demoGet(params);
+  const r = await fetch(API_URL+"?"+new URLSearchParams(params));
+  const j = await r.json(); if(!j.ok) throw new Error(j.error||"讀取失敗"); return j;
+}
+async function apiPost(body){
+  if(S.demo) return demoPost(body);
+  const r = await fetch(API_URL,{method:"POST",body:JSON.stringify(body)}); // text/plain，避免跨網域預檢
+  const j = await r.json(); if(!j.ok) throw new Error(j.error||"送出失敗"); return j;
+}
+// 試用模式：假裝有幾個時段已被預約
+const demoBusy = (()=>{ const o={}; const d=new Date();
+  const add=(off,s,e)=>{ const x=new Date(d); x.setDate(d.getDate()+off); (o[ymd(x)]=o[ymd(x)]||[]).push({start:s,end:e}); };
+  add(1,"13:00","16:00"); add(2,"11:00","14:00"); add(2,"17:00","19:00"); add(3,"14:30","17:30"); return o; })();
+function demoGet(p){ if(p.action==="config") return {ok:true,config:DEMO_CONFIG}; if(p.action==="busy") return {ok:true,busy:demoBusy[p.date]||[]}; }
+function demoPost(b){ (demoBusy[b.date]=demoBusy[b.date]||[]).push({start:b.start,end:toHM(toMin(b.start)+totalMin())}); return new Promise(r=>setTimeout(()=>r({ok:true,id:"DEMO"+Date.now().toString().slice(-5)}),600)); }
+
+/* ---------- 啟動 ---------- */
+async function boot(){
+  try{
+    if(LIFF_ID && window.liff){
+      await liff.init({liffId:LIFF_ID});
+      if(!liff.isLoggedIn()){ liff.login({redirectUri:location.href}); return; }
+      try{ S.profile = await liff.getProfile(); }catch(e){}
+    }
+    const {config} = await apiGet({action:"config"});
+    S.cfg = config;
+    $("shopName").textContent = config.shopName||"Olga";
+    $("shopTag").textContent = config.tagline||"";
+    if(S.demo) $("demoNote").style.display="block";
+    if(S.profile && S.profile.displayName) $("fName").value = S.profile.displayName;
+    renderLens(); renderServices(); renderDates();
+    $("loading").style.display="none"; $("app").style.display="block"; $("bar").style.display="block";
+    go(1);
+  }catch(e){
+    $("loading").textContent = "載入失敗，請稍後再試，或直接私訊 Olga 預約。";
+    console.error(e);
+  }
+}
+
+/* ---------- 步驟 1：服務 ---------- */
+const LENS=["XS","S","M","L"], LDESC=["男生／耳上","肩上","肩下","胸部長度"];
+function renderLens(){
+  $("lens").innerHTML=LENS.map((l,k)=>`<button type="button" data-k="${k}" class="${S.len===k?"sel":""}"><b>${l}</b><small>${LDESC[k]}</small></button>`).join("");
+  $("lens").querySelectorAll("button").forEach(b=>b.onclick=()=>{ S.len=+b.dataset.k;
+    [...S.sel].forEach(i=>{ if(S.cfg.services[i].p[S.len]==null) S.sel.delete(i); });
+    S.time=null; renderLens(); renderServices(); updateBar(); });
+}
+function priceLabel(s){
+  if(S.len==null){ const v=s.p.filter(x=>x!=null); const lo=Math.min(...v), hi=Math.max(...v);
+    return "$"+lo.toLocaleString()+(hi>lo?"–"+hi.toLocaleString():"")+(s.from?" 起":""); }
+  const v=s.p[S.len]; return v==null ? LENS[S.len]+" 無此服務" : "$"+v.toLocaleString()+(s.from?" 起":"");
+}
+function renderServices(){
+  const open=new Set([...$("svcList").querySelectorAll(".cat.open")].map(e=>e.dataset.c));
+  const first=!$("svcList").children.length;
+  const cats = [...new Set(S.cfg.services.map(s=>s.cat))];
+  $("svcList").innerHTML = cats.map((c,i)=>`
+    <div class="cat ${(first?i<2:open.has(c))?"open":""}" data-c="${esc(c)}">
+      <button type="button"><span>${esc(c)}</span><span class="chev">▾</span></button>
+      <div class="items">${S.cfg.services.map((s,idx)=>{ if(s.cat!==c) return "";
+        const na=S.len!=null&&s.p[S.len]==null;
+        return `<div class="svc ${S.sel.has(idx)?"sel":""} ${na?"na":""}" data-i="${idx}"><div class="chk"></div><div>
+          <div class="name">${esc(s.name)}</div>
+          <div class="meta">約 ${fmtDur(s.min)}・${esc(priceLabel(s))}</div>
+          ${s.desc?`<div class="desc">${esc(s.desc)}</div>`:""}
+        </div></div>`; }).join("")}</div>
+    </div>`).join("");
+  $("svcList").querySelectorAll(".cat > button").forEach(b=>b.onclick=()=>b.parentElement.classList.toggle("open"));
+  $("svcList").querySelectorAll(".svc").forEach(el=>el.onclick=()=>{
+    if(S.len==null){ toast("先選一下髮長，才能算出價格喔"); return; }
+    if(el.classList.contains("na")) return;
+    const i=+el.dataset.i; S.sel.has(i)?S.sel.delete(i):S.sel.add(i); el.classList.toggle("sel"); S.time=null; updateBar();
+  });
+}
+const chosen = () => [...S.sel].sort((a,b)=>a-b).map(i=>S.cfg.services[i]);
+const totalMin = () => chosen().reduce((a,s)=>a+Number(s.min),0);
+const fmtDur = m => m>=60 ? (Math.floor(m/60)+" 小時"+(m%60?" "+(m%60)+" 分":"")) : m+" 分";
+function priceText(){ const l=chosen(); if(!l.length||S.len==null) return ""; let sum=0, up=false;
+  l.forEach(s=>{ sum+=s.p[S.len]||0; if(s.from) up=true; });
+  return "$"+sum.toLocaleString()+(up?" 起":""); }
+
+/* ---------- 步驟 2：日期時間 ---------- */
+function dayClosed(d){ return S.cfg.closedWeekdays.includes(d.getDay()) || (S.cfg.offDays||[]).includes(ymd(d)); }
+function renderDates(){
+  const box=$("dates"); box.innerHTML="";
+  const t=new Date(); t.setHours(0,0,0,0);
+  for(let i=0;i<S.cfg.days;i++){
+    const d=new Date(t); d.setDate(t.getDate()+i);
+    const off=dayClosed(d);
+    const el=document.createElement("div");
+    el.className="date"+(off?" off":""); el.dataset.d=ymd(d);
+    el.innerHTML=`<div class="w">${i===0?"今天":"週"+WD[d.getDay()]}</div><div class="d">${d.getDate()}</div><div class="m">${d.getMonth()+1}月</div>`;
+    if(!off) el.onclick=()=>pickDate(ymd(d));
+    box.appendChild(el);
+  }
+}
+async function pickDate(ds){
+  S.date=ds; S.time=null;
+  $("dates").querySelectorAll(".date").forEach(e=>e.classList.toggle("sel",e.dataset.d===ds));
+  $("slots").innerHTML=""; $("slotHint").textContent="查詢空檔中…"; updateBar();
+  try{
+    if(!S.busyCache[ds]) S.busyCache[ds]=(await apiGet({action:"busy",date:ds})).busy;
+    if(S.date===ds) renderSlots();
+  }catch(e){ $("slotHint").textContent="查詢失敗，請再點一次日期。"; }
+}
+function renderSlots(){
+  const busy=(S.busyCache[S.date]||[]).map(b=>[toMin(b.start),toMin(b.end)]);
+  const dur=totalMin(), open=toMin(S.cfg.open), close=toMin(S.cfg.close), step=Number(S.cfg.interval)||30;
+  const now=new Date(), isToday=S.date===ymd(now);
+  const earliest = isToday ? now.getHours()*60+now.getMinutes()+Number(S.cfg.leadHours||0)*60 : -1;
+  let html="", any=false;
+  for(let m=open; m+dur<=close; m+=step){
+    const ok = m>=earliest && !busy.some(([s,e])=>m<e && m+dur>s);
+    if(ok) any=true;
+    html+=`<div class="slot ${ok?"":"full"} ${S.time===toHM(m)?"sel":""}" data-t="${toHM(m)}">${toHM(m)}</div>`;
+  }
+  $("slots").innerHTML=html;
+  $("slots").querySelectorAll(".slot:not(.full)").forEach(el=>el.onclick=()=>{
+    S.time=el.dataset.t; $("slots").querySelectorAll(".slot").forEach(x=>x.classList.toggle("sel",x===el)); updateBar();
+  });
+  $("slotHint").textContent = any ? `妳選的項目約需 ${fmtDur(dur)}，顯示的是可以開始的時間。` : "這天已經沒有足夠的空檔了，換一天看看？";
+}
+
+/* ---------- 步驟 3：資料 ---------- */
+$("fVisit").querySelectorAll("button").forEach(b=>b.onclick=()=>{ S.visit=b.dataset.v; $("fVisit").querySelectorAll("button").forEach(x=>x.classList.toggle("sel",x===b)); updateBar(); });
+["fName","fPhone"].forEach(id=>$(id).addEventListener("input",updateBar));
+const phoneOk = () => /^09\d{8}$/.test($("fPhone").value.replace(/[\s-]/g,""));
+
+/* ---------- 步驟 4：確認 ---------- */
+function dateText(ds){ const d=new Date(ds+"T00:00:00"); return `${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）`; }
+function summaryHTML(){
+  const end=toHM(toMin(S.time)+totalMin());
+  return `<div class="row"><span class="k">日期</span><span class="v">${dateText(S.date)}</span></div>
+    <div class="row"><span class="k">時間</span><span class="v">${S.time} – 約 ${end}</span></div>
+    <div class="row"><span class="k">髮長</span><span class="v">${LENS[S.len]}（${LDESC[S.len]}）</span></div>
+    <div class="row"><span class="k">項目</span><span class="v">${chosen().map(s=>esc(s.name)).join("<br>")}</span></div>
+    <div class="row"><span class="k">預估金額</span><span class="v">${priceText()}</span></div>
+    <div class="row"><span class="k">姓名</span><span class="v">${esc($("fName").value.trim())}</span></div>
+    <div class="row"><span class="k">手機</span><span class="v">${esc($("fPhone").value.trim())}</span></div>`;
+}
+
+async function submit(){
+  if(S.submitting) return; S.submitting=true; updateBar();
+  try{
+    const body={ action:"book", len:S.len, date:S.date, start:S.time, services:chosen().map(s=>s.name),
+      name:$("fName").value.trim(), phone:$("fPhone").value.replace(/[\s-]/g,""), visit:S.visit,
+      note:$("fNote").value.trim(),
+      idToken:(LIFF_ID&&window.liff&&liff.isLoggedIn())?liff.getIDToken():"",
+      displayName:S.profile?S.profile.displayName:"" };
+    const r = await apiPost(body);
+    S.result=r;
+    // 在 LINE 裡開啟時，把預約內容傳進官方 LINE 聊天室（不佔官方帳號的訊息額度，Olga 也會在聊天室看到）
+    if(LIFF_ID && window.liff && liff.isInClient()){
+      try{ await liff.sendMessages([{type:"text",text:
+        `【預約完成】${dateText(S.date)} ${S.time}\n${chosen().map(s=>s.name).join("、")}（髮長 ${LENS[S.len]}）\n${body.name}　${body.phone}`+(body.note?`\n備註：${body.note}`:"")+`\n編號：${r.id}`}]); }catch(e){}
+    }
+    $("doneText").textContent = `${body.name}，期待見到妳！有喜歡的髮型照片，可以直接傳到聊天室給我。`;
+    $("doneSummary").innerHTML = summaryHTML()+`<div class="row"><span class="k">預約編號</span><span class="v">${esc(r.id)}</span></div>`;
+    $("doneAddr").innerHTML = esc(S.cfg.address||"")+"<br>"+esc(S.cfg.policy||"").replace(/\n/g,"<br>");
+    go(5);
+  }catch(e){
+    if(/已被預約|不可預約/.test(e.message)){ S.busyCache={}; toast(e.message+"，請重新選時間"); go(2); pickDate(S.date); }
+    else toast(e.message||"送出失敗，請再試一次");
+  }finally{ S.submitting=false; updateBar(); }
+}
+
+/* ---------- 導覽 ---------- */
+const LABELS=["","步驟 1／4　選擇項目","步驟 2／4　選擇時間","步驟 3／4　填寫資料","步驟 4／4　確認",""];
+function go(n){
+  S.step=n;
+  document.querySelectorAll("section").forEach(s=>s.classList.toggle("show",s.id==="s"+n));
+  document.querySelectorAll(".steps div").forEach((d,i)=>d.classList.toggle("on",i<Math.min(n,4)));
+  $("stepLabel").textContent=LABELS[n];
+  document.querySelector(".steps").style.display = n===5?"none":"flex";
+  if(n===2){ if(!S.date){ const f=$("dates").querySelector(".date:not(.off)"); if(f) pickDate(f.dataset.d); } else renderSlots(); }
+  if(n===4){ $("summary").innerHTML=summaryHTML(); $("policy").innerHTML=esc(S.cfg.policy||"").replace(/\n/g,"<br>"); }
+  window.scrollTo({top:0,behavior:"smooth"}); updateBar();
+}
+function canNext(){
+  if(S.step===1) return S.len!=null && S.sel.size>0;
+  if(S.step===2) return !!(S.date&&S.time);
+  if(S.step===3) return $("fName").value.trim() && phoneOk() && S.visit;
+  if(S.step===4) return !S.submitting;
+  return true;
+}
+function updateBar(){
+  const n=S.step, nb=$("nextBtn"), pb=$("prevBtn"), info=$("barInfo");
+  pb.style.visibility = (n===1||n===5)?"hidden":"visible";
+  nb.textContent = n===4 ? (S.submitting?"送出中…":"確認預約") : n===5 ? (LIFF_ID&&window.liff&&liff.isInClient()?"回到聊天室":"完成") : "下一步";
+  nb.disabled = !canNext();
+  if(n===1) info.innerHTML = S.len==null?"先選髮長":S.sel.size?`<b>${S.sel.size} 項</b>・約 ${fmtDur(totalMin())}<br>${priceText()}`:"選好項目再往下";
+  else if(n===2) info.innerHTML = S.time?`<b>${dateText(S.date)} ${S.time}</b>`:"選一個時間";
+  else if(n===3) info.innerHTML = ($("fPhone").value && !phoneOk()) ? "手機格式：09 開頭共 10 碼" : "";
+  else info.innerHTML="";
+}
+$("prevBtn").onclick=()=>{ if(S.step>1) go(S.step-1); };
+$("nextBtn").onclick=()=>{
+  if(!canNext()) return;
+  if(S.step<4) go(S.step+1);
+  else if(S.step===4) submit();
+  else { if(LIFF_ID&&window.liff&&liff.isInClient()) liff.closeWindow(); else location.reload(); }
+};
+function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+boot();
+</script>
+</body>
+</html>
