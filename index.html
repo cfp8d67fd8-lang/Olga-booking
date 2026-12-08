@@ -40,9 +40,21 @@
   .msg{position:sticky;top:0;z-index:4;margin:10px 18px 0;padding:9px 12px;border-radius:10px;background:var(--goldbg);color:var(--ink);font-size:13.5px;display:none}
   .msg.on{display:block}
   #menu{padding:0 18px}
-  .cat{margin-top:22px}
-  .cat h3{font-weight:700;font-size:20px;margin:0 0 8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
-  .cat h3 small{font-size:13px;font-family:inherit;color:var(--sub)}
+  .cat{margin-top:10px;border:1.5px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden}
+  .cat.open{border-color:var(--gold)}
+  .ch{width:100%;display:flex;align-items:center;gap:10px;min-height:58px;padding:0 16px;background:none;border:0;font:inherit;color:var(--ink);cursor:pointer;text-align:left}
+  .cn{font-size:18px;font-weight:700}
+  .tip{font-size:12.5px;color:var(--sub)}
+  .cnt{font-size:12.5px;font-weight:700;color:#fff;background:var(--gold);border-radius:999px;padding:2px 9px}
+  .chev{margin-left:auto;color:var(--sub);transition:transform .2s}
+  .cat.open .chev{transform:rotate(180deg)}
+  .cb{padding:0 12px 12px}
+  .cb .fine{font-size:12.5px;color:var(--sub);margin:0 4px 8px}
+  .und{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 0;padding:10px 14px;border-radius:12px;background:var(--goldbg);border:1.5px solid var(--gold);font-weight:700}
+  .und button{border:0;background:none;font:inherit;font-size:18px;color:var(--sub);min-width:40px;min-height:36px;cursor:pointer}
+  .hint2{display:block;font-size:12px;color:var(--sub);margin-top:5px}
+  .ask{display:block;margin:14px 18px 0;min-height:44px;background:none;border:0;color:var(--gold);font:inherit;font-weight:700;cursor:pointer;padding:0;text-align:left}
+  #menuWrap .ask{margin:16px 0 0}
   .intro{margin:-2px 0 10px;font-size:14px}
   .intro p{margin:0 0 8px}
   .intro .fine{font-size:12.5px;color:var(--sub)}
@@ -158,13 +170,17 @@
       <div class="opts">
         <div class="grp"><span>妳現在的髮長</span><div class="seg lseg" id="len"></div></div>
         <div class="grp"><span>身分</span><div class="seg" id="stu"></div></div>
+        <div class="grp"><span>今天要剪髮嗎？</span><div class="seg" id="cutq"></div><small class="hint2">剪髮都含洗髮，選「要剪髮」就不用另外加購洗髮。</small></div>
       </div>
       <div id="needLen" class="need">先選髮長，就會顯示價格和項目</div>
+      <button type="button" class="ask" id="askBtn">不確定怎麼選？先約時間，項目再跟我討論 →</button>
       <div id="menuWrap" style="display:none">
+        <div class="und" id="undBar" style="display:none">已選：想跟 Olga 討論項目 <button type="button" id="undX" aria-label="取消">✕</button></div>
         <p class="note" id="note"></p>
         <div class="msg" id="msg"></div>
         <div id="menu"></div>
-        <p class="extra">挑染、區塊染另計，請現場詢問。價格僅供參考，實際依現場評估為準。</p>
+        <button type="button" class="ask" id="askBtn2">不確定怎麼選？先約時間，項目再跟我討論 →</button>
+        <p class="extra">價格僅供參考，實際依現場評估為準。</p>
       </div>
     </section>
 
@@ -226,6 +242,7 @@ function _cfg(k){ let v=_q.get(k)||""; try{ if(v) sessionStorage.setItem("olga_"
 const LIFF_ID = _cfg("liff");
 const _api = _cfg("api");
 const API_URL = !_api ? "" : /^https?:\/\//.test(_api) ? _api : "https://script.google.com/macros/s/"+_api+"/exec";
+const OA_ID = "@995fgfqp";   // 官方帳號 ID
 const inLiff = () => !!(LIFF_ID && window.liff && liff.isLoggedIn && liff.isLoggedIn());
 const inClient = () => !!(LIFF_ID && window.liff && liff.isInClient && liff.isInClient());
 
@@ -233,38 +250,41 @@ const inClient = () => !!(LIFF_ID && window.liff && liff.isInClient && liff.isIn
 /* 價格：一個數字＝固定價；四個數字＝依髮長 [XS,S,M,L]。stu：學生可折 $100。from：起價。sub：小字說明。intro：分類介紹 */
 const WAD=[["加購洗髮・一般洗",300,null,"w"],["加購洗髮・去除頭皮氣味",600,null,"w"],["加購洗髮・頭皮養護",1200,"scalp","w"]];
 const MENU=[
-  {cat:"洗剪",items:[
-    {n:"洗髮",wash:1,o:[300,350,600,1200],od:["一般洗＋潤絲","選擇適合的洗髮精＋瞬間護髮","去除頭皮氣味＋選擇適合的洗髮精＋瞬間護髮","頭皮養護：頭皮精油＋頭皮去角質＋頭皮按摩＋頭皮淨化洗髮精＋瞬間護髮"]},
+  {cat:"剪髮",tip:"剪髮都含洗髮",intro:`<p class="fine">剪髮一定含洗髮，不用另外選洗髮。</p>`,items:[
     {n:"剪髮（含洗）",iw:1,o:[600,700,900],od:["一般洗＋潤絲","選擇適合的洗髮精＋瞬間護髮","去除頭皮氣味＋選擇適合的洗髮精＋瞬間護髮"],ol:[[0],null,null],stu:1,sub:"女生洗剪 700 起，含瞬間護髮"},
     {n:"剪瀏海",bang:1,p:100},
-    {n:"頭皮養護＋剪髮",sw:1,key:"sc",ic:1,p:1400,promo:1,link:"sc",sub:"頭皮精油＋頭皮去角質＋頭皮按摩＋頭皮淨化洗髮精＋瞬間護髮"},
-    {n:"剪髮＋護髮",key:"ch",ic:1,p:1450,promo:1,sub:"含洗髮，洗髮升級深層洗・護髮為角蛋白護髮"}]},
-  {cat:"頭皮保養",intro:`<p>頭皮保養全新升級：搭配<b>高周波</b>（高頻電流＋臭氧抗菌），可去除頭皮上 92% 細菌、促進頭皮循環、抑制油脂分泌、清潔毛孔，並提升後續養護的吸收效果。</p><p>頭皮角質凝膠會依你的頭皮狀況，針對<b>出油、保濕、敏感</b>選擇不同的產品。</p>`,items:[
-    {n:"頭皮養護",sw:1,p:1200,sub:"含洗髮・高周波＋頭皮角質凝膠"},
-    {n:"頭皮養護＋剪髮",sw:1,key:"sc",ic:1,p:1400,promo:1,link:"sc",sub:"頭皮精油＋頭皮去角質＋頭皮按摩＋頭皮淨化洗髮精＋瞬間護髮"},
-    {n:"頭皮養護＋護髮",key:"sh",sw:1,p:1850,promo:1,sub:"含洗髮，洗髮升級深層洗・護髮為角蛋白護髮"},
-    {n:"頭皮養護＋剪髮＋護髮",sw:1,sup:["sc","ch","sh"],merge:[["sc","ch"],["sc","sh"],["ch","sh"]],ic:1,p:2250,promo:1,sub:"含洗髮，洗髮升級深層洗・護髮為角蛋白護髮"}]},
-  {cat:"燙髮・染髮・縮毛矯正",note:"XS 1999／S 2399／M 2599／L 2999",ev:{from:"2026-12-01",to:"2026-12-31",intro:`<p><b>年末燙・染限定優惠（12/1–12/31）</b><br>燙髮（含洗剪）、染髮、縮毛矯正：男生 XS $1,700・肩上（S）$2,000・肩下（M、L）$2,300。<br>雙重燙：肩上（S）$2,800・肩下（M、L）$3,100（XS 無此服務）。<br>加購護髮的話，護髮照原本的 85 折計算。</p>`},intro:`<p class="fine">燙髮、染髮、縮毛矯正、雙重燙都可以<b>加購頭皮養護 $1,000</b>，點選項目後即可加購。</p>`,items:[
-    {n:"燙髮（含剪）",ic:1,up:1,pg:1,ev:{p:[1700,2000,2300,2300],from:"2026-12-01",to:"2026-12-31",badge:"年末限定"},p:[1999,2399,2599,2999],sub:"含洗剪",ad:[["加購髮根燙澎",1000],["升級洗髮・去除頭皮氣味",600,"up","w"],["加購頭皮養護",1000,"sc1","w"]]},
-    {n:"染髮（不含剪）",dg:1,hw:1,up:1,ev:{p:[1700,2000,2300,2300],from:"2026-12-01",to:"2026-12-31",badge:"年末限定"},p:[1999,2399,2599,2999],sub:"含一般洗髮・剪髮需加購",ad:[["加購剪髮",400,"cut"],["升級洗髮・去除頭皮氣味",600,"up","w"],["加購頭皮養護",1000,"sc1","w"],["加購頭皮隔離",300]]},
-    {n:"補染",dg:1,o:[800,1000,1200],od:["新生髮 3 公分以內","新生髮 3 公分以上","新生髮 5 公分以上"],sub:"不含洗・依新生髮長度計價・單項計費"},
-    {n:"縮毛矯正（含剪）",ic:1,up:1,pg:1,ev:{p:[1700,2000,2300,2300],from:"2026-12-01",to:"2026-12-31",badge:"年末限定"},p:[1999,2399,2599,2999],ad:[["加購髮根燙澎",1000],["升級洗髮・去除頭皮氣味",600,"up","w"],["加購頭皮養護",1000,"sc1","w"]]},
-    {n:"雙重燙（含剪）",ic:1,up:1,pg:1,ev:{p:[null,2800,3100,3100],from:"2026-12-01",to:"2026-12-31",badge:"年末限定"},p:[null,3199,3399,3799],sub:"縮毛矯正＋燙捲，含洗剪・縮毛矯正搭配燙捲 +$800",ad:[["升級洗髮・去除頭皮氣味",600,"up","w"],["加購頭皮養護",1000,"sc1","w"]]},
-    {n:"髮根燙澎",p:1500,sub:"不含洗"},
-    {n:"單燙瀏海",p:500,from:1,sub:"不含洗"}]},
-  {cat:"頭髮保養（護髮）",intro:`<p>不同的護髮，針對的需求也不一樣。如果平常比較少做護髮，更推薦<b>黑曜光</b>或<b>京喚羽</b>，能針對頭髮做更完整的修護。</p><div class="cmp"><div><span>光澤度</span><b>黑曜光 ＞ 京喚羽</b></div><div><span>柔順度（改善打結）</span><b>京喚羽 ＞ 黑曜光</b></div></div><p class="fine"><b>有做護髮的話，一般洗都會自動升級為深層洗，不另外加錢。</b>護髮不含洗髮，價格以修剪後的實際髮長計算，並依選擇的護髮項目而不同。</p>`,items:[
+    {n:"剪髮＋護髮",key:"ch",ic:1,p:1450,promo:1,sub:"含洗髮・護髮為角蛋白護髮"},
+    {n:"頭皮養護＋剪髮",sw:1,key:"sc",ic:1,p:1400,promo:1,link:"sc",sub:"含洗髮・頭皮精油＋去角質＋按摩"}]},
+  {cat:"洗髮",tip:"只洗不剪",intro:`<p class="fine">只洗不剪的時候選這裡；有剪髮、燙髮、縮毛矯正的話已經含洗髮。</p>`,items:[
+    {n:"洗髮",wash:1,o:[300,350,600,1200],od:["一般洗＋潤絲","選擇適合的洗髮精＋瞬間護髮","去除頭皮氣味＋選擇適合的洗髮精＋瞬間護髮","頭皮養護：頭皮精油＋去角質＋按摩＋淨化洗髮精＋瞬間護髮"]}]},
+  {cat:"頭髮保養（護髮）",tip:"全系列 85 折",intro:`<p>比較少做護髮的話，推薦<b>黑曜光</b>（光澤度較佳）或<b>京喚羽</b>（柔順、改善打結）。</p><p class="fine">護髮不含洗髮；有剪髮的話洗髮已經含在剪髮裡，沒剪髮再加購洗髮就好。有做護髮，一般洗會自動升級深層洗。</p>`,items:[
     {n:"角蛋白護髮",wa:1,cg:1,ad:WAD,p:[500,1000,1000,1000],care:1,cs:[0],sub:"基礎保濕"},
     {n:"日本高級 MILBON",wa:1,cg:1,ad:WAD,p:[1000,1500,1800,1800],care:1,sub:"增加柔軟度"},
-    {n:"頂級京喚羽",wa:1,cg:1,ad:WAD,p:[1500,2200,2500,2700],care:1,sub:"完整修護・柔順度較佳，解決、改善打結問題"},
+    {n:"頂級京喚羽",wa:1,cg:1,ad:WAD,p:[1500,2200,2500,2700],care:1,sub:"完整修護・柔順度較佳，改善打結"},
     {n:"奢華黑曜光",wa:1,cg:1,ad:WAD,p:[1500,2000,2200,2500],care:1,sub:"完整修護・光澤度較佳"},
-    {n:"髮質淨化",wa:1,ad:WAD,p:500,was:1000,promo:1,badge:"限時優惠",sub:"代謝油脂・代謝矽靈・去除化學粒子・增加護髮功效"}]},
-  {cat:"漂髮",note:"實際操作情況依現場為主",items:[
-    {n:"全頭漂髮",p:[1000,2000,2500,3000],sub:"不含上色，上色需另外點選染髮"},
+    {n:"髮質淨化",wa:1,ad:WAD,p:500,was:1000,promo:1,badge:"限時優惠",sub:"代謝油脂、矽靈，增加護髮功效"}]},
+  {cat:"頭皮保養",tip:"高周波＋頭皮角質凝膠",intro:`<p class="fine">搭配高周波，依頭皮狀況（出油、保濕、敏感）選擇不同的角質凝膠。都已含洗髮。</p>`,items:[
+    {n:"頭皮養護",sw:1,p:1200,sub:"含洗髮"},
+    {n:"頭皮養護＋剪髮",sw:1,key:"sc",ic:1,p:1400,promo:1,link:"sc",sub:"含洗髮・頭皮精油＋去角質＋按摩"},
+    {n:"頭皮養護＋護髮",key:"sh",sw:1,p:1850,promo:1,sub:"含洗髮・護髮為角蛋白護髮"},
+    {n:"頭皮養護＋剪髮＋護髮",sw:1,sup:["sc","ch","sh"],merge:[["sc","ch"],["sc","sh"],["ch","sh"]],ic:1,p:2250,promo:1,sub:"含洗髮・護髮為角蛋白護髮"}]},
+  {cat:"燙髮",tip:"含洗剪",note:"原價 XS 1999／S 2399／M 2599／L 2999",ev:{from:"2026-12-01",to:"2026-12-31",intro:`<p><b>年末限定（12/1–12/31）</b>：男生 XS $1,700・肩上 $2,000・肩下 $2,300；雙重燙肩上 $2,800・肩下 $3,100。加購護髮照原價 85 折。</p>`},intro:`<p class="fine">已含洗剪。可加購頭皮養護 $1,000。</p>`,items:[
+    {n:"燙髮（含剪）",ic:1,up:1,pg:1,ev:{p:[1700,2000,2300,2300],from:"2026-12-01",to:"2026-12-31",badge:"年末限定"},p:[1999,2399,2599,2999],sub:"含洗剪",ad:[["加購髮根燙澎",1000],["升級洗髮・去除頭皮氣味",600,"up","w"],["加購頭皮養護",1000,"sc1","w"]]},
+    {n:"雙重燙（含剪）",ic:1,up:1,pg:1,ev:{p:[null,2800,3100,3100],from:"2026-12-01",to:"2026-12-31",badge:"年末限定"},p:[null,3199,3399,3799],sub:"縮毛矯正＋燙捲，含洗剪",ad:[["升級洗髮・去除頭皮氣味",600,"up","w"],["加購頭皮養護",1000,"sc1","w"]]},
+    {n:"髮根燙澎",p:1500,sub:"不含洗"},
+    {n:"單燙瀏海",p:500,from:1,sub:"不含洗"}]},
+  {cat:"縮毛矯正",tip:"含洗剪",note:"原價 XS 1999／S 2399／M 2599／L 2999",ev:{from:"2026-12-01",to:"2026-12-31",intro:`<p><b>年末限定（12/1–12/31）</b>：男生 XS $1,700・肩上 $2,000・肩下 $2,300。加購護髮照原價 85 折。</p>`},intro:`<p class="fine">已含洗剪。可加購頭皮養護 $1,000。</p>`,items:[
+    {n:"縮毛矯正（含剪）",ic:1,up:1,pg:1,ev:{p:[1700,2000,2300,2300],from:"2026-12-01",to:"2026-12-31",badge:"年末限定"},p:[1999,2399,2599,2999],sub:"含洗剪",ad:[["加購髮根燙澎",1000],["升級洗髮・去除頭皮氣味",600,"up","w"],["加購頭皮養護",1000,"sc1","w"]]}]},
+  {cat:"染髮",tip:"含一般洗髮",note:"原價 XS 1999／S 2399／M 2599／L 2999",ev:{from:"2026-12-01",to:"2026-12-31",intro:`<p><b>年末限定（12/1–12/31）</b>：男生 XS $1,700・肩上 $2,000・肩下 $2,300。加購護髮照原價 85 折。</p>`},intro:`<p class="fine">染髮含一般洗髮，不含剪髮；要剪的話點選後加購剪髮。挑染、區塊染另計，請現場詢問。</p>`,items:[
+    {n:"染髮（不含剪）",dg:1,hw:1,up:1,ev:{p:[1700,2000,2300,2300],from:"2026-12-01",to:"2026-12-31",badge:"年末限定"},p:[1999,2399,2599,2999],sub:"含一般洗髮",ad:[["加購剪髮",400,"cut"],["升級洗髮・去除頭皮氣味",600,"up","w"],["加購頭皮養護",1000,"sc1","w"],["加購頭皮隔離",300]]},
+    {n:"補染",dg:1,o:[800,1000,1200],od:["新生髮 3 公分以內","新生髮 3 公分以上","新生髮 5 公分以上"],sub:"不含洗"}]},
+  {cat:"漂髮",tip:"依現場狀況",intro:`<p class="fine">實際操作情況依現場為主。</p>`,items:[
+    {n:"全頭漂髮",p:[1000,2000,2500,3000],sub:"不含上色，上色請另選染髮"},
     {n:"對半漂髮・1 次",p:[null,2000,2500,3000],sub:"已含上色"},
     {n:"對半漂髮・2 次",p:[null,2500,3000,3500],sub:"已含上色"},
     {n:"耳圈漂髮・1 次",p:[null,1700,2000,2500],sub:"已含上色"},
     {n:"耳圈漂髮・2 次",p:[null,2000,2500,3000],sub:"已含上色"},
-    {n:"補漂",o:[1000,1200,1500,2000],od:["新生髮 3 公分以內","新生髮 3 公分以上","新生髮 5 公分以上","新生髮 10 公分"],sub:"依新生髮長度計價・單項計費"}]}
+    {n:"補漂",o:[1000,1200,1500,2000],od:["新生髮 3 公分以內","新生髮 3 公分以上","新生髮 5 公分以上","新生髮 10 公分"]}]}
 ];
 const LENS=["XS","S","M","L"];
 const LDESC=["男生／耳上","肩上","肩下","胸部長度"];
@@ -275,9 +295,10 @@ let uid=1;
 const links={};
 const evOn=e=>{if(!e)return false;const d=new Date(),t=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");return t>=e.from&&t<=e.to};
 const wasOf=i=>{const w=Array.isArray(i.was)?i.was[state.len]:i.was;return w&&w!==price(i)?w:0};
-const build=()=>MENU.map(c=>({cat:c.cat,note:evOn(c.ev)?"":c.note||"",intro:(evOn(c.ev)?c.ev.intro:"")+(c.intro||""),items:c.items.map(i=>i.link&&links[i.link]?links[i.link]:(links[i.link||"_"]={id:uid++,n:i.n,p:evOn(i.ev)?i.ev.p.slice():Array.isArray(i.p)?i.p.slice():(i.p??0),o:i.o?i.o.slice():null,od:i.od||[],obg:i.obg||[],ol:i.ol||[],stu:!!i.stu,care:!!i.care,promo:!!i.promo||evOn(i.ev),evp:evOn(i.ev),merge:i.merge||[],sw:!!i.sw,key:i.key||"",sup:i.sup||[],bang:!!i.bang,ic:!!i.ic,wa:!!i.wa,cg:!!i.cg,dg:!!i.dg,hw:!!i.hw,up:!!i.up,pg:!!i.pg,bg:c.cat==="漂髮",wash:!!i.wash,iw:!!i.iw,badge:evOn(i.ev)?i.ev.badge:(i.badge||""),was:evOn(i.ev)?i.p.slice():(i.was||0),cs:i.cs||[],ad:(i.ad||[]).map(a=>a.slice()),from:!!i.from,sub:i.sub||""}))}));
+const build=()=>MENU.map(c=>({cat:c.cat,tip:c.tip||"",note:evOn(c.ev)?"":c.note||"",intro:(evOn(c.ev)?c.ev.intro:"")+(c.intro||""),items:c.items.map(i=>i.link&&links[i.link]?links[i.link]:(links[i.link||"_"]={id:uid++,n:i.n,p:evOn(i.ev)?i.ev.p.slice():Array.isArray(i.p)?i.p.slice():(i.p??0),o:i.o?i.o.slice():null,od:i.od||[],obg:i.obg||[],ol:i.ol||[],stu:!!i.stu,care:!!i.care,promo:!!i.promo||evOn(i.ev),evp:evOn(i.ev),merge:i.merge||[],sw:!!i.sw,key:i.key||"",sup:i.sup||[],bang:!!i.bang,ic:!!i.ic,wa:!!i.wa,cg:!!i.cg,dg:!!i.dg,hw:!!i.hw,up:!!i.up,pg:!!i.pg,bg:c.cat==="漂髮",wash:!!i.wash,iw:!!i.iw,badge:evOn(i.ev)?i.ev.badge:(i.badge||""),was:evOn(i.ev)?i.p.slice():(i.was||0),cs:i.cs||[],ad:(i.ad||[]).map(a=>a.slice()),from:!!i.from,sub:i.sub||""}))}));
 const menu=build();
-let state={len:null,stu:0,q:{},o:{},a:{}};
+let state={len:null,stu:0,cut:null,undecided:false,q:{},o:{},a:{}};
+const openCats=new Set();
 const save=()=>{};
 const find=id=>{for(const c of menu)for(const i of c.items)if(i.id==id)return i};
 const tiered=i=>!i.o&&Array.isArray(i.p);
@@ -299,29 +320,51 @@ function card(i){
   const cutW=i.wa?cutHas():null,scOk=cutW&&cutW.iw&&!all().some(x=>x.ic&&on(x));
   const cutOn=(i.wash||i.bang)&&menu.some(c=>c.items.some(x=>x.iw&&state.q[x.id]));
   const icOn=i.iw&&menu.some(c=>c.items.some(x=>x.ic&&state.q[x.id]));
-  const sub=[cutOn?(i.wash?"剪髮已含洗髮；改選洗髮會取消剪髮":""):"",icWash&&!q?((icWash.ic||icWash.hw)&&state.q[icWash.id]?(icWash.up?`已選的「${icWash.n}」已含洗髮；想升級可點 $600（去除頭皮氣味）或 $1,200（加購頭皮養護 $1,000）`:`已選的「${icWash.n}」已含洗髮；改選洗髮會取消它`):`「${icWash.n}」的加購剪髮已含洗髮；改選洗髮會取消加購剪髮`):"",swOther?`頭皮養護相關項目只能選一個；改選會取消「${swOther.n}」`:"",swOn?"頭皮養護已含洗髮；改選洗髮會取消頭皮養護":"",icOn?`已選的「${all().find(x=>x.ic&&on(x)).n}」已含剪髮；改選剪髮會取消它`:"",i.wa?(cutW?`已選的「${cutW.n}」已含洗髮，不用加購洗髮`+(scOk?"（加購頭皮養護會換成「頭皮養護＋剪髮」）":"")+"・做護髮會自動把一般洗升級深層洗，不另外加錢":(q?"做護髮會自動把一般洗升級深層洗，不另外加錢":"不含洗髮，點選後可加購洗髮・做護髮會自動把一般洗升級深層洗，不另外加錢")):"",(i.sw&&(i.key==="sc"||(!i.ic&&!i.key))&&!q&&all().some(x=>x.pg&&on(x)))?`已選的「${all().find(x=>x.pg&&on(x)).n}」已含洗剪，點這裡會改成加購頭皮養護 $1,000`:"",(i.bang&&cutHas())?`已選的${cutNm(cutHas())}已含剪瀏海；改選剪瀏海會取消它`:"",i.sub,i.stu&&state.stu?"學生價（已折 $100）":"",CARE(i)?`活動 85 折：$${fmt(Math.round(price(i)*.85))}`:""].filter(Boolean).join("・");
+  const sub=[cutOn?(i.wash?"剪髮已含洗髮；改選洗髮會取消剪髮":""):"",icWash&&!q?((icWash.ic||icWash.hw)&&state.q[icWash.id]?(icWash.up?`已選的「${icWash.n}」已含洗髮；想升級可點 $600（去除頭皮氣味）或 $1,200（加購頭皮養護 $1,000）`:`已選的「${icWash.n}」已含洗髮；改選洗髮會取消它`):`「${icWash.n}」的加購剪髮已含洗髮；改選洗髮會取消加購剪髮`):"",swOther?`頭皮養護相關項目只能選一個；改選會取消「${swOther.n}」`:"",swOn?"頭皮養護已含洗髮；改選洗髮會取消頭皮養護":"",icOn?`已選的「${all().find(x=>x.ic&&on(x)).n}」已含剪髮；改選剪髮會取消它`:"",i.wa?(cutW?`洗髮已含在「${cutW.n}」裡，不用加購`:(state.cut===1||!q?"不含洗髮，點選後可加購洗髮":"")):"",(i.sw&&(i.key==="sc"||(!i.ic&&!i.key))&&!q&&all().some(x=>x.pg&&on(x)))?`已選的「${all().find(x=>x.pg&&on(x)).n}」已含洗剪，點這裡會改成加購頭皮養護 $1,000`:"",(i.bang&&cutHas())?`已選的${cutNm(cutHas())}已含剪瀏海；改選剪瀏海會取消它`:"",i.sub,i.stu&&state.stu?"學生價（已折 $100）":"",CARE(i)?`活動 85 折：$${fmt(Math.round(price(i)*.85))}`:""].filter(Boolean).join("・");
   const na=price(i)==null;
   const sel=state.a[i.id]||[];
-  const adds=i.ad&&i.ad.length&&q?`<span class="adds">${i.ad.map((a,k)=>(i.wa&&cutW&&a[3]==="w"&&!(scOk&&a[2]==="scalp"))?"":`<button type="button" class="addon" data-ad="${i.id}" data-k="${k}" aria-pressed="${sel.includes(k)}">${sel.includes(k)?"✓":"＋"} ${esc(a[0])} $${fmt(a[1])}</button>`).join("")}</span>`:"";
+  const adds=i.ad&&i.ad.length&&q?`<span class="adds">${i.ad.map((a,k)=>(i.wa&&cutW&&a[3]==="w")?"":`<button type="button" class="addon" data-ad="${i.id}" data-k="${k}" aria-pressed="${sel.includes(k)}">${sel.includes(k)?"✓":"＋"} ${esc(a[0])} $${fmt(a[1])}</button>`).join("")}</span>`:"";
   return `<div class="it${q?" on":""}${na?" na":""}" role="button" tabindex="0" data-id="${i.id}" aria-pressed="${!!q}"${na?' aria-disabled="true"':""}>
     <b>${esc(i.n)}${i.promo?`<span class="promo">${esc(i.badge||"活動價")}</span>`:""}</b><span class="pr">${na?`<small style="margin:0">${LENS[state.len]} 無此服務</small>`:`$${fmt(price(i))}`}${i.from?"<small>起</small>":""}${wasOf(i)?`<small><s>原價 $${fmt(wasOf(i))}</s></small>`:""}</span>${tiers}${sub?`<span class="sub">${esc(sub)}</span>`:""}${adds}</div>`;
 }
 function renderMenu(){
-  $("menu").innerHTML=menu.map(c=>`<div class="cat"><h3>${esc(c.cat)}${c.note?`<small>${esc(c.note)}</small>`:""}</h3>`+(c.intro?`<div class="intro">${c.intro}</div>`:"")+
-    `<div class="items">${c.items.map(card).join("")}</div></div>`).join("");
+  $("menu").innerHTML=menu.map((c,ci)=>{const cnt=c.items.filter(i=>state.q[i.id]).length,open=openCats.has(ci);
+    return `<div class="cat${open?" open":""}"><button type="button" class="ch" data-ci="${ci}" aria-expanded="${open}"><span class="cn">${esc(c.cat)}</span>${cnt?`<span class="cnt">已選 ${cnt}</span>`:c.tip?`<span class="tip">${esc(c.tip)}</span>`:""}<span class="chev">▾</span></button>`+
+    (open?`<div class="cb">${c.note?`<p class="fine">${esc(c.note)}</p>`:""}${c.intro?`<div class="intro">${c.intro}</div>`:""}<div class="items">${c.items.map(card).join("")}</div></div>`:"")+`</div>`}).join("");
 }
-function renderReceipt(){ setMsg($("msg").textContent); updateBar(); }
+function syncCut(){ if(cutHas()) state.cut=0; else if(state.cut===0) state.cut=null; seg($("cutq"),["要剪髮","不用剪"],"cut"); }
+function renderReceipt(){ syncCut(); setMsg($("msg").textContent); updateBar(); }
+/* 洗髮有沒有含在別的項目裡 */
+function washNote(){
+  if(all().some(x=>x.wash&&on(x))) return "";
+  const inc=cutHas()||all().find(x=>on(x)&&(x.hw||x.sw||x.ic||x.pg));
+  if(inc) return `已含在「${inc.n}」裡，不另收費`;
+  const cw=all().find(x=>x.wa&&on(x)&&(state.a[x.id]||[]).some(k=>(x.ad[k]||[])[3]==="w"));
+  if(cw) return "已在護髮加購";
+  return "";
+}
 function setMsg(t){ const m=$("msg"); m.textContent=t||""; m.classList.toggle("on",!!t); }
 function render(){
-  seg($("len"),LENS,"len",LDESC); seg($("stu"),["一般","學生"],"stu");
+  $("undBar").style.display=state.undecided?"flex":"none";
+  seg($("len"),LENS,"len",LDESC); seg($("stu"),["一般","學生"],"stu"); seg($("cutq"),["要剪髮","不用剪"],"cut");
   const has=state.len!=null;
   $("needLen").style.display=has?"none":"block"; $("menuWrap").style.display=has?"block":"none";
-  if(has){ renderMenu(); $("note").textContent="燙染、護髮、漂髮依髮長計價：XS 男生髮型／耳上、S 肩上、M 肩下、L 胸部長度。學生剪髮折 $100，全系列護髮 85 折。"; }
+  if(has){ renderMenu(); $("note").textContent="點大項看細項。學生剪髮折 $100，全系列護髮 85 折。"; }
   renderReceipt();
 }
 $("len").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;state.len=+b.dataset.k;
   Object.keys(state.q).forEach(id=>{const it=find(id);if(it&&price(it)==null){delete state.q[id];delete state.a[id]}});S.time=null;render()});
 $("stu").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;state.stu=+b.dataset.k;render()});
+$("cutq").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const k=+b.dataset.k;
+  if(k===0){state.cut=0;if(!cutHas()){const c=all().find(x=>x.iw);state.o[c.id]=state.len===0?0:1;state.q[c.id]=1;dropWash(c.id);openCats.add(0);setMsg("已幫妳加上「剪髮（含洗）」，洗髮已經包含在裡面，護髮也不用再加購洗髮。")}}
+  else{const ic=all().find(x=>x.ic&&on(x));if(ic){setMsg(`「${ic.n}」本身就含剪髮。`);}else{all().forEach(x=>{if(x.iw&&on(x))off(x);const ck=(x.ad||[]).findIndex(a=>a[2]==="cut");if(ck>=0&&(state.a[x.id]||[]).includes(ck))state.a[x.id]=state.a[x.id].filter(j=>j!==ck)});state.cut=1;setMsg("")}}
+  S.time=null;render()});
+$("undX").addEventListener("click",undoUndecided);$("askBtn").addEventListener("click",bookFirst);$("askBtn2").addEventListener("click",bookFirst);
+function bookFirst(){
+  if(state.len==null){toast("先選一下妳現在的髮長，就幫妳保留時間");$("len").scrollIntoView({behavior:"smooth",block:"center"});return}
+  state.undecided=true;setMsg("");S.time=null;render();go(2);
+}
+function undoUndecided(){state.undecided=false;render()}
 
 /* ---- 互斥與合併規則（照 Hair Menu） ---- */
 const all=()=>menu.flatMap(c=>c.items);
@@ -368,13 +411,16 @@ function mergeSC(msg){const cut=all().find(x=>x.iw&&on(x));if(!cut)return;const 
       msg.push(`剪髮＋加購頭皮養護，直接幫你換成「頭皮養護＋剪髮」$1,400，「${x.n}」照樣打 85 折。`);return}}}
 function setUp(T,tag){const k=T.ad.findIndex(a=>a[2]===tag);if(k<0)return;state.a[T.id]=[...(state.a[T.id]||[]).filter(j=>T.ad[j][3]!=="w"),k]}
 function upMsg(T,p){return p===600?`「${T.n}」幫你加上升級洗髮・去除頭皮氣味 +$600。`:p===1200?`「${T.n}」升級頭皮養護，改用加購價 $1,000。`:`「${T.n}」已含洗髮，不用另外選；想升級可以點 $600（去除頭皮氣味）或 $1,200（加購頭皮養護 $1,000）。`}
-function blocked(id,k){const it=find(id);if(!it||!it.wash||state.q[id])return false;const T=all().find(x=>x.up&&on(x));if(!T)return false;const p=k==null?null:it.o[k];
+const careWash=()=>all().find(x=>x.wa&&on(x)&&(state.a[x.id]||[]).some(k=>(x.ad[k]||[])[3]==="w"));
+function blocked(id,k){const it=find(id);if(!it||!it.wash||state.q[id])return false;
+  {const cw=careWash();if(cw){setMsg(`「${cw.n}」已經加購洗髮，不用再選洗髮項目。`);renderMenu();renderReceipt();return true}}const T=all().find(x=>x.up&&on(x));if(!T)return false;const p=k==null?null:it.o[k];
   if(p===600)setUp(T,"up");else if(p===1200)setUp(T,"sc1");setMsg(upMsg(T,p));renderMenu();renderReceipt();return true}
 function toggle(id){if(blocked(id))return;const it=find(id);if(!state.q[id]&&it&&price(it)==null)return;if(state.q[id]){delete state.q[id];delete state.a[id];setMsg("")}else{state.q[id]=1;dropWash(id)}S.time=null;renderMenu();renderReceipt()}
 $("menu").addEventListener("click",e=>{
   const t=e.target;
+  const ch=t.closest(".ch");if(ch){const ci=+ch.dataset.ci;openCats.has(ci)?openCats.delete(ci):openCats.add(ci);renderMenu();return}
   const ob=t.closest("[data-opt]");
-  const ab=t.closest("[data-ad]");if(ab){setMsg("");{const it=find(ab.dataset.ad),a=it&&it.ad[+ab.dataset.k],has=(state.a[ab.dataset.ad]||[]).includes(+ab.dataset.k),ic=all().find(x=>x.ic&&on(x));if(a&&a[2]==="cut"&&!has&&ic){setMsg(`已選的「${ic.n}」已含剪髮，不用加購剪髮。`);return}}const id=ab.dataset.ad,k=+ab.dataset.k,cur=state.a[id]||[];{const g=(find(id)?.ad[k]||[])[3];state.a[id]=cur.includes(k)?cur.filter(x=>x!==k):[...cur.filter(x=>!g||(find(id).ad[x]||[])[3]!==g),k]}{const it=find(id),a=it&&it.ad[k];if(a&&a[2]==="cut"&&state.a[id].includes(k)){let hit=false;for(const c of menu)for(const x of c.items)if((x.iw||x.wash)&&state.q[x.id]){delete state.q[x.id];delete state.a[x.id];hit=true}if(hit)setMsg("加購剪髮已含洗剪，原本選的剪髮或洗髮已取消。")}}{const m2=[];mergePS(m2);mergeSC(m2);dropCareWash(m2);dropBang(m2);if(m2.length)setMsg(m2.join(""))}S.time=null;renderMenu();renderReceipt();return}
+  const ab=t.closest("[data-ad]");if(ab){setMsg("");{const it=find(ab.dataset.ad),a=it&&it.ad[+ab.dataset.k],has=(state.a[ab.dataset.ad]||[]).includes(+ab.dataset.k),ic=all().find(x=>x.ic&&on(x));if(a&&a[2]==="cut"&&!has&&ic){setMsg(`已選的「${ic.n}」已含剪髮，不用加購剪髮。`);return}}const id=ab.dataset.ad,k=+ab.dataset.k,cur=state.a[id]||[];{const g=(find(id)?.ad[k]||[])[3];state.a[id]=cur.includes(k)?cur.filter(x=>x!==k):[...cur.filter(x=>!g||(find(id).ad[x]||[])[3]!==g),k]}{const it=find(id),a=it&&it.ad[k];if(a&&a[2]==="cut"&&state.a[id].includes(k)){let hit=false;for(const c of menu)for(const x of c.items)if((x.iw||x.wash)&&state.q[x.id]){delete state.q[x.id];delete state.a[x.id];hit=true}if(hit)setMsg("加購剪髮已含洗剪，原本選的剪髮或洗髮已取消。")}}{const it=find(id),a=it&&it.ad[k];if(it&&it.wa&&a&&a[3]==="w"&&state.a[id].includes(k)){let hit=false;all().forEach(x=>{if(x.wash&&on(x)){off(x);hit=true}});if(hit)setMsg("已加購洗髮，原本選的洗髮項目已取消。")}}{const m2=[];mergePS(m2);mergeSC(m2);dropCareWash(m2);dropBang(m2);if(m2.length)setMsg(m2.join(""))}S.time=null;renderMenu();renderReceipt();return}
   if(ob){const id=ob.dataset.opt;if(blocked(id,+ob.dataset.k))return;state.o[id]=+ob.dataset.k;if(!state.q[id])state.q[id]=1;dropWash(id);S.time=null;renderMenu();renderReceipt();return}
   const c=t.closest(".it");if(c)toggle(c.dataset.id);
 });
@@ -387,6 +433,8 @@ function calc(){
     base+=p;ads.forEach(a=>base+=a.amt);if(CARE(i))coff+=Math.round(p*.15);if(i.from)from=true;
     rows.push({i,name:i.n,opt:i.o?(i.od[oi(i)]||""):"",amt:p,ads,stu:!!STU(i)})}
   const total=base-coff;
+  if(state.undecided){rows.push({name:"想跟 Olga 討論項目",opt:"",amt:0,ads:[],stu:false});
+    return {rows,base,coff,total,from,dur,priceText:rows.length>1?`NT$${fmt(total)} 起（再討論）`:"現場討論"}}
   return {rows,base,coff,total,from,dur,priceText:`NT$${fmt(total)}${from?" 起":""}`};
 }
 
@@ -425,7 +473,7 @@ const demoBusy=(()=>{const o={},d=new Date();const add=(off,s,e)=>{const x=new D
 const demoMine=[];
 function demoGet(p){if(p.action==="config")return{ok:true,config:Object.assign({},DEMO_CONFIG,{busy:JSON.parse(JSON.stringify(demoBusy))})};if(p.action==="busyAll")return{ok:true,busy:JSON.parse(JSON.stringify(demoBusy))};if(p.action==="busy")return{ok:true,busy:(demoBusy[p.date]||[])}}
 function demoPost(b){return new Promise(res=>setTimeout(()=>{
-  if(b.action==="book"){const c=calc(),id="DEMO"+String(Date.now()).slice(-5),end=toHM(toMin(b.start)+c.dur);
+  if(b.action==="book"){const c=calc(),s0=toMin(b.start),dd=c.dur>=60?Math.min(c.dur,60-(s0%60)+(c.dur-60)):c.dur,id="DEMO"+String(Date.now()).slice(-5),end=toHM(s0+dd);
     (demoBusy[b.date]=demoBusy[b.date]||[]).push({start:b.start,end,id});
     demoMine.push({id,date:b.date,start:b.start,end,items:b.items.map(it=>it.name+(it.opt?"（"+it.opt+"）":"")+it.adds.map(a=>"＋"+a).join("")).join("、"),price:b.price,len:LENS[b.len],canCancel:true});
     res({ok:true,id,end})}
@@ -503,6 +551,7 @@ function summaryHTML(){
     <div class="row"><span class="k">時間</span><span class="v">${S.time}</span></div>
     <div class="row"><span class="k">髮長</span><span class="v">${LENS[state.len]}（${LDESC[state.len]}）${state.stu?"<small>學生</small>":""}</span></div>
     <div class="row"><span class="k">項目</span><span class="v">${itemsHTML(c)}</span></div>
+    ${washNote()?`<div class="row"><span class="k">洗髮</span><span class="v">✓ ${esc(washNote())}</span></div>`:""}
     <div class="row"><span class="k">預估金額</span><span class="v"><span class="big">${c.priceText}</span>${c.coff?`<small>已含護髮 85 折 −$${fmt(c.coff)}</small>`:""}</span></div>
     <div class="row"><span class="k">姓名</span><span class="v">${esc($("fName").value.trim())}</span></div>
     <div class="row"><span class="k">手機</span><span class="v">${esc($("fPhone").value.trim())}</span></div>`;
@@ -522,7 +571,7 @@ async function submit(){
     const itemsTxt=c.rows.map(x=>x.name+x.ads.map(a=>"＋"+a.n).join("")).join("、");
     if(inClient()){try{await liff.sendMessages([{type:"text",text:
       `【預約完成】${dateText(S.date)} ${S.time}\n${itemsTxt}（髮長 ${LENS[state.len]}）\n預估 ${c.priceText}\n${body.name}　${body.phone}`+(body.note?`\n備註：${body.note}`:"")+`\n編號：${r.id}`}])}catch(e){}}
-    $("doneText").textContent=`${body.name}，期待見到妳！有喜歡的髮型照片，可以直接傳到聊天室給我。`;
+    $("doneText").textContent=state.undecided?`${body.name}，時間幫妳保留好了！想做的感覺或喜歡的照片，直接傳到聊天室，我們一起討論。`:`${body.name}，期待見到妳！有喜歡的髮型照片，可以直接傳到聊天室給我。`;
     $("doneSummary").innerHTML=summaryHTML()+`<div class="row"><span class="k">預約編號</span><span class="v">${esc(r.id)}</span></div>`;
     $("doneAddr").innerHTML=esc(S.cfg.address||"")+"<br>"+policyHTML();
     S.reset=true;go(5);
@@ -569,7 +618,7 @@ $("mineBtn").onclick=()=>{if(S.step===6){go(S.from||1)}else{S.from=S.step===5?1:
 /* ---- 導覽 ---- */
 const LABELS=["","步驟 1／4　選擇項目","步驟 2／4　選擇時間","步驟 3／4　填寫資料","步驟 4／4　確認","",""];
 function go(n){
-  if(n===1&&S.reset){S.reset=false;state.q={};state.a={};state.o={};S.date=null;S.time=null;setMsg("");render();$("dates").querySelectorAll(".date").forEach(e=>e.classList.remove("sel"));$("slots").innerHTML="";$("slotHint").textContent=""}
+  if(n===1&&S.reset){S.reset=false;state.undecided=false;state.q={};state.a={};state.o={};S.date=null;S.time=null;setMsg("");render();$("dates").querySelectorAll(".date").forEach(e=>e.classList.remove("sel"));$("slots").innerHTML="";$("slotHint").textContent=""}
   S.step=n;
   document.querySelectorAll("section").forEach(s=>s.classList.toggle("show",s.id==="s"+n));
   document.querySelectorAll("#stepsBar div").forEach((d,i)=>d.classList.toggle("on",i<Math.min(n,4)));
@@ -583,7 +632,7 @@ function go(n){
 }
 function canNext(){
   const c=calc();
-  if(S.step===1) return state.len!=null&&c.rows.length>0;
+  if(S.step===1) return state.len!=null&&(c.rows.length>0||state.undecided);
   if(S.step===2) return !!(S.date&&S.time);
   if(S.step===3) return !!($("fName").value.trim()&&phoneOk()&&S.visit);
   if(S.step===4) return !S.submitting;
@@ -594,7 +643,7 @@ function updateBar(){
   pb.style.visibility=(n===1||n>=5)?"hidden":"visible";
   nb.textContent=n===4?(S.submitting?"送出中…":"確認預約"):n===5?"我的預約":n===6?"預約新的時段":"下一步";
   nb.disabled=!canNext();
-  if(n===1) info.innerHTML=state.len==null?"先選髮長":c.rows.length?`<b>已選 ${c.rows.length} 項</b><br><span class="tot">${c.priceText}</span>`:"點選想做的項目";
+  if(n===1) info.innerHTML=state.len==null?"先選髮長":c.rows.length?`<b>已選 ${c.rows.length} 項</b>${washNote()?`・洗髮 ✓`:""}<br><span class="tot">${c.priceText}</span>`:"點選想做的項目";
   else if(n===2) info.innerHTML=S.time?`<b>${dateText(S.date)} ${S.time}</b>`:"選一個時間";
   else if(n===3) info.innerHTML=($("fPhone").value&&!phoneOk())?"手機格式：09 開頭共 10 碼":"";
   else if(n===4) info.innerHTML=`<span class="tot">${c.priceText}</span>`;
