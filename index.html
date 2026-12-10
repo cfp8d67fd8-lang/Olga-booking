@@ -111,6 +111,12 @@
   .two{display:flex;gap:8px}
   .two button{flex:1;padding:11px 0;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font:inherit;color:var(--ink)}
   .two button.sel{border-color:var(--gold);background:var(--goldbg);font-weight:700}
+  .opt{margin-left:6px;font-size:12px;color:var(--sub);background:var(--goldbg);border-radius:999px;padding:1px 8px}
+  .vibes{display:flex;flex-direction:column;gap:8px}
+  .vibes button{text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:11px 14px;font:inherit;color:var(--ink);cursor:pointer;min-height:44px}
+  .vibes button b{display:block;font-weight:700}
+  .vibes button span{display:block;font-size:13px;color:var(--sub);margin-top:2px}
+  .vibes button.sel{border-color:var(--gold);background:var(--goldbg)}
   .small{font-size:12.5px;color:var(--sub);margin-top:6px}
 
   /* ---- 確認、完成、我的預約 ---- */
@@ -199,6 +205,13 @@
         <div class="f" style="margin-bottom:14px"><span class="lab">第一次來嗎？</span>
           <div class="two" id="fVisit"><button type="button" data-v="第一次">第一次來</button><button type="button" data-v="回訪">來過了</button></div>
         </div>
+        <div class="f" style="margin-bottom:14px"><span class="lab">服務氛圍（想怎麼度過這段時間呢？）<span class="opt">選填</span></span>
+          <div class="vibes" id="fVibe">
+            <button type="button" data-v="A 輕鬆聊模式"><b>A　輕鬆聊模式 😻</b><span>想多了解整理技巧或分享生活，隨意閒聊都可以</span></button>
+            <button type="button" data-v="B 休閒模式"><b>B　休閒模式 🙏</b><span>除非必要需求確認，其餘時間請讓我安靜休息、滑手機</span></button>
+            <button type="button" data-v="C 都可以／不拘"><b>C　都可以／不拘 👌</b><span>看當天心情，順其自然</span></button>
+          </div>
+        </div>
         <label class="f"><span class="lab">想做的感覺／髮況（選填）</span>
           <textarea id="fNote" placeholder="例如：想要自然一點的捲度、自然捲很膨、上次染過黑…"></textarea></label>
         <div class="small">有喜歡的髮型照片嗎？預約完直接傳到官方 LINE 聊天室給我。喜歡大於適合，見面時我們一起討論。</div>
@@ -272,7 +285,7 @@ const MENU=[
     {n:"燙髮（含剪）",ic:1,up:1,pg:1,ev:{p:[1700,2000,2300,2300],from:"2026-12-01",to:"2026-12-31",badge:"年末限定"},p:[1999,2399,2599,2999],sub:"含洗剪",ad:[["加購髮根燙澎",1000],["升級洗髮・去除頭皮氣味",600,"up","w"],["加購頭皮養護",1000,"sc1","w"]]},
     {n:"雙重燙（含剪）",ic:1,up:1,pg:1,ev:{p:[null,2800,3100,3100],from:"2026-12-01",to:"2026-12-31",badge:"年末限定"},p:[null,3199,3399,3799],sub:"縮毛矯正＋燙捲，含洗剪",ad:[["升級洗髮・去除頭皮氣味",600,"up","w"],["加購頭皮養護",1000,"sc1","w"]]},
     {n:"髮根燙澎",p:1500,sub:"不含洗"},
-    {n:"單燙瀏海",p:500,from:1,sub:"不含洗"}]},
+    {n:"單燙瀏海（不含洗）",p:500,from:1,sub:"只燙瀏海，需要洗髮可另外選「洗髮」"}]},
   {cat:"縮毛矯正",tip:"含洗剪",note:"原價 XS 1999／S 2399／M 2599／L 2999",ev:{from:"2026-12-01",to:"2026-12-31",intro:`<p><b>年末限定（12/1–12/31）</b>：男生 XS $1,700・肩上 $2,000・肩下 $2,300。加購護髮照原價 85 折。</p>`},intro:`<p class="fine">已含洗剪。可加購頭皮養護 $1,000。</p>`,items:[
     {n:"縮毛矯正（含剪）",ic:1,up:1,pg:1,ev:{p:[1700,2000,2300,2300],from:"2026-12-01",to:"2026-12-31",badge:"年末限定"},p:[1999,2399,2599,2999],sub:"含洗剪",ad:[["加購髮根燙澎",1000],["升級洗髮・去除頭皮氣味",600,"up","w"],["加購頭皮養護",1000,"sc1","w"]]}]},
   {cat:"染髮",tip:"含一般洗髮",note:"原價 XS 1999／S 2399／M 2599／L 2999",ev:{from:"2026-12-01",to:"2026-12-31",intro:`<p><b>年末限定（12/1–12/31）</b>：男生 XS $1,700・肩上 $2,000・肩下 $2,300。加購護髮照原價 85 折。</p>`},intro:`<p class="fine">染髮含一般洗髮，不含剪髮；要剪的話點選後加購剪髮。挑染、區塊染另計，請現場詢問。</p>`,items:[
@@ -443,7 +456,7 @@ const DEMO_CONFIG={shopName:"Olga",tagline:"懂妳・聽妳・訂製適合妳的
   open:"11:00",close:"20:00",interval:30,closedWeekdays:[3],leadHours:3,days:30,cancelHours:3,slotMin:60,offDays:[],
   policy:"價格僅供參考，時間與價格會依髮長、髮況調整，以現場評估為準。\n要改時間的話，先在「我的預約」取消，再重新預約就可以。"};
 
-const S={cfg:null,step:1,date:null,time:null,visit:"",profile:null,demo:!API_URL,busyCache:{},submitting:false,result:null,mine:null,sure:null,from:1};
+const S={cfg:null,vibe:"",step:1,date:null,time:null,visit:"",profile:null,demo:!API_URL,busyCache:{},submitting:false,result:null,mine:null,sure:null,from:1};
 const pad=n=>String(n).padStart(2,"0");
 const toMin=t=>{const [h,m]=String(t).split(":").map(Number);return h*60+m};
 const toHM=m=>pad(Math.floor(m/60))+":"+pad(m%60);
@@ -541,6 +554,7 @@ function renderSlots(){
 /* ---- 步驟 3：資料 ---- */
 $("fVisit").querySelectorAll("button").forEach(b=>b.onclick=()=>{S.visit=b.dataset.v;$("fVisit").querySelectorAll("button").forEach(x=>x.classList.toggle("sel",x===b));updateBar()});
 ["fName","fPhone"].forEach(id=>$(id).addEventListener("input",updateBar));
+$("fVibe").querySelectorAll("button").forEach(b=>b.onclick=()=>{S.vibe=S.vibe===b.dataset.v?"":b.dataset.v;$("fVibe").querySelectorAll("button").forEach(x=>x.classList.toggle("sel",x.dataset.v===S.vibe))});
 const phoneOk=()=>/^09\d{8}$/.test($("fPhone").value.replace(/[\s-]/g,""));
 
 /* ---- 步驟 4：確認 ---- */
@@ -553,6 +567,7 @@ function summaryHTML(){
     <div class="row"><span class="k">項目</span><span class="v">${itemsHTML(c)}</span></div>
     ${washNote()?`<div class="row"><span class="k">洗髮</span><span class="v">✓ ${esc(washNote())}</span></div>`:""}
     <div class="row"><span class="k">預估金額</span><span class="v"><span class="big">${c.priceText}</span>${c.coff?`<small>已含護髮 85 折 −$${fmt(c.coff)}</small>`:""}</span></div>
+    ${S.vibe?`<div class="row"><span class="k">服務氛圍</span><span class="v">${esc(S.vibe)}</span></div>`:""}
     <div class="row"><span class="k">姓名</span><span class="v">${esc($("fName").value.trim())}</span></div>
     <div class="row"><span class="k">手機</span><span class="v">${esc($("fPhone").value.trim())}</span></div>`;
 }
@@ -565,7 +580,7 @@ async function submit(){
     const c=calc();
     const body={action:"book",len:state.len,student:!!state.stu,date:S.date,start:S.time,
       items:c.rows.map(r=>({name:r.name,opt:r.opt,adds:r.ads.map(a=>a.n)})),price:c.priceText+(c.coff?"（含護髮85折）":""),
-      name:$("fName").value.trim(),phone:$("fPhone").value.replace(/[\s-]/g,""),visit:S.visit,note:$("fNote").value.trim(),
+      name:$("fName").value.trim(),phone:$("fPhone").value.replace(/[\s-]/g,""),visit:S.visit,note:[S.vibe?`服務氛圍：${S.vibe}`:"",$("fNote").value.trim()].filter(Boolean).join("\n"),
       idToken:idToken(),displayName:S.profile?S.profile.displayName:""};
     const r=await apiPost(body);S.result=r;refreshBusy();
     const itemsTxt=c.rows.map(x=>x.name+x.ads.map(a=>"＋"+a.n).join("")).join("、");
@@ -618,7 +633,7 @@ $("mineBtn").onclick=()=>{if(S.step===6){go(S.from||1)}else{S.from=S.step===5?1:
 /* ---- 導覽 ---- */
 const LABELS=["","步驟 1／4　選擇項目","步驟 2／4　選擇時間","步驟 3／4　填寫資料","步驟 4／4　確認","",""];
 function go(n){
-  if(n===1&&S.reset){S.reset=false;state.undecided=false;state.q={};state.a={};state.o={};S.date=null;S.time=null;setMsg("");render();$("dates").querySelectorAll(".date").forEach(e=>e.classList.remove("sel"));$("slots").innerHTML="";$("slotHint").textContent=""}
+  if(n===1&&S.reset){S.reset=false;S.vibe="";$("fVibe").querySelectorAll("button").forEach(x=>x.classList.remove("sel"));state.undecided=false;state.q={};state.a={};state.o={};S.date=null;S.time=null;setMsg("");render();$("dates").querySelectorAll(".date").forEach(e=>e.classList.remove("sel"));$("slots").innerHTML="";$("slotHint").textContent=""}
   S.step=n;
   document.querySelectorAll("section").forEach(s=>s.classList.toggle("show",s.id==="s"+n));
   document.querySelectorAll("#stepsBar div").forEach((d,i)=>d.classList.toggle("on",i<Math.min(n,4)));
