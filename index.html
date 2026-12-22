@@ -86,15 +86,25 @@
   .extra{margin:16px 18px 0;font-size:12.5px;color:var(--sub)}
 
   /* ---- 第二步：時間 ---- */
-  .dates{display:flex;gap:8px;overflow-x:auto;padding:2px 18px 12px;scrollbar-width:none}
-  .dates::-webkit-scrollbar{display:none}
-  .date{flex:none;width:58px;padding:9px 0;border-radius:12px;background:var(--card);border:1.5px solid var(--line);text-align:center;cursor:pointer}
-  .date .w{font-size:12px;color:var(--sub)}
-  .date .d{font-size:18px;font-weight:700}
-  .date .m{font-size:11px;color:var(--sub)}
-  .date.sel{background:var(--ink);border-color:var(--ink);color:#fff}
-  .date.sel .w,.date.sel .m{color:#e3d6bd}
-  .date.off{opacity:.38;cursor:not-allowed}
+  .cal{margin:2px 18px 14px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px 8px 8px}
+  .cal-h{display:flex;align-items:center;justify-content:space-between;padding:0 4px 6px}
+  .cal-h b{font-size:17px;font-weight:700;letter-spacing:.02em}
+  .cal-h button{width:40px;height:36px;border:0;background:none;color:var(--ink);font-size:22px;line-height:1;border-radius:10px;cursor:pointer}
+  .cal-h button:disabled{opacity:.2;cursor:default}
+  .cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
+  .cal-w div{font-size:12px;color:var(--sub);padding:2px 0 6px}
+  .cal-w div:first-child,.cal-w div:last-child{color:#b29c80}
+  .date{position:relative;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:5px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .date .d{width:32px;height:32px;line-height:32px;border-radius:50%;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+  .date .dot{width:5px;height:5px;border-radius:50%;background:var(--gold);margin-top:2px}
+  .date .tag{font-size:9.5px;color:var(--sub);margin-top:1px;line-height:1}
+  .date.today .d{color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold)}
+  .date.sel .d{background:var(--ink);color:#fff;box-shadow:none}
+  .date.off{cursor:default}
+  .date.off .d{color:var(--off);font-weight:500}
+  .date.blank{visibility:hidden;cursor:default}
+  .cal-k{display:flex;gap:14px;justify-content:center;font-size:11.5px;color:var(--sub);padding-top:10px;margin-top:4px;border-top:1px solid var(--line)}
+  .cal-k i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);margin-right:5px;vertical-align:1px}
   .slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:4px 18px}
   .slot{padding:10px 0;text-align:center;border-radius:10px;background:var(--card);border:1.5px solid var(--line);font-weight:500;cursor:pointer;font-variant-numeric:tabular-nums}
   .slot.sel{background:var(--gold);border-color:var(--gold);color:#fff}
@@ -192,7 +202,7 @@
 
     <section id="s2">
       <h2>選日期和時間</h2>
-      <div class="dates" id="dates"></div>
+      <div class="cal" id="dates"></div>
       <div id="slots" class="slots"></div>
       <div class="hint" id="slotHint"></div>
     </section>
@@ -453,7 +463,7 @@ function calc(){
 
 /* ========================= 預約流程 ========================= */
 const DEMO_CONFIG={shopName:"Olga",tagline:"懂妳・聽妳・訂製適合妳的髮型",address:"高雄市楠梓區後昌路1029號",
-  open:"11:00",close:"20:00",interval:30,closedWeekdays:[3],leadHours:3,days:30,cancelHours:3,slotMin:60,offDays:[],
+  open:"11:00",close:"20:00",interval:30,closedWeekdays:[3],leadHours:3,days:76,cancelHours:3,slotMin:60,offDays:[],
   policy:"價格僅供參考，時間與價格會依髮長、髮況調整，以現場評估為準。\n要改時間的話，先在「我的預約」取消，再重新預約就可以。"};
 
 const S={cfg:null,vibe:"",step:1,date:null,time:null,visit:"",profile:null,demo:!API_URL,busyCache:{},submitting:false,result:null,mine:null,sure:null,from:1};
@@ -518,23 +528,45 @@ async function boot(){
 }
 /* 背景更新空檔（不用等） */
 async function refreshBusy(){
-  try{const r=await apiGet({action:"busyAll",days:(S.cfg.days||30)+1});S.busyCache=r.busy||{};S.busyAt=Date.now();
+  try{const r=await apiGet({action:"busyAll",days:(S.cfg.days||30)+1});S.busyCache=r.busy||{};S.busyAt=Date.now();renderDates();
     if(S.step===2&&S.date){const keep=S.time;renderSlots();if(keep&&!$("slots").querySelector(`.slot[data-t="${keep}"]:not(.full)`)){S.time=null;toast("妳選的時間剛被約走了，請換一個");updateBar()}}}catch(e){}
 }
 
 /* ---- 步驟 2：日期時間 ---- */
 function dayClosed(d){const os=S.cfg.openSlots;if(os)return !(os[ymd(d)]||[]).length||(S.cfg.offDays||[]).includes(ymd(d));return S.cfg.closedWeekdays.includes(d.getDay())||(S.cfg.offDays||[]).includes(ymd(d))}
+function freeOn(ds){
+  const os=S.cfg.openSlots;let list=os?(os[ds]||[]).map(toMin):[];
+  if(!os){const o=toMin(S.cfg.open),c=toMin(S.cfg.close),st=Number(S.cfg.interval)||30;for(let m=o;m+60<=c;m+=st)list.push(m)}
+  const busy=(S.busyCache[ds]||[]).map(x=>[toMin(x.start),toMin(x.end)]);
+  const now=new Date(),earliest=ds===ymd(now)?now.getHours()*60+now.getMinutes()+Number(S.cfg.leadHours||0)*60:-1;
+  return list.some(m=>m>=earliest&&!busy.some(([s,e])=>m>=s&&m<e));
+}
+function firstFree(){const [t]=calRange();for(let i=0;i<S.cfg.days;i++){const d=new Date(t);d.setDate(t.getDate()+i);if(!dayClosed(d)&&freeOn(ymd(d)))return ymd(d)}return null}
+function calRange(){const t=new Date();t.setHours(0,0,0,0);const e=new Date(t);e.setDate(t.getDate()+S.cfg.days-1);return [t,e]}
 function renderDates(){
-  const box=$("dates");box.innerHTML="";const t=new Date();t.setHours(0,0,0,0);
-  for(let i=0;i<S.cfg.days;i++){const d=new Date(t);d.setDate(t.getDate()+i);const off=dayClosed(d);
-    const el=document.createElement("div");el.className="date"+(off?" off":"");el.dataset.d=ymd(d);
-    el.innerHTML=`<div class="w">${i===0?"今天":"週"+WD[d.getDay()]}</div><div class="d">${d.getDate()}</div><div class="m">${d.getMonth()+1}月</div>`;
-    if(!off) el.onclick=()=>pickDate(ymd(d));box.appendChild(el)}
+  const box=$("dates"),[t,end]=calRange();
+  if(!S.calM){const f=S.date?new Date(S.date+"T00:00"):t;S.calM=new Date(f.getFullYear(),f.getMonth(),1)}
+  const y=S.calM.getFullYear(),mo=S.calM.getMonth(),first=new Date(y,mo,1),n=new Date(y,mo+1,0).getDate();
+  const canPrev=first>t,canNext=new Date(y,mo+1,1)<=end;
+  let h=`<div class="cal-h"><button type="button" id="calP" aria-label="上個月" ${canPrev?"":"disabled"}>‹</button><b>${y===t.getFullYear()?"":y+" 年 "}${mo+1} 月</b><button type="button" id="calN" aria-label="下個月" ${canNext?"":"disabled"}>›</button></div>`;
+  h+=`<div class="cal-w">${WD.map(w=>`<div>${w}</div>`).join("")}</div><div class="cal-g">`;
+  for(let i=0;i<first.getDay();i++)h+=`<div class="date blank"></div>`;
+  for(let d=1;d<=n;d++){const dt=new Date(y,mo,d),ds=ymd(dt),inR=dt>=t&&dt<=end;
+    let off=!inR||dayClosed(dt),tag="",dot=false;
+    if(!off){if(freeOn(ds))dot=true;else{off=true;tag="滿"}}
+    else if(inR&&dayClosed(dt))tag="休";
+    const cls="date"+(off?" off":"")+(ds===ymd(t)?" today":"")+(S.date===ds?" sel":"");
+    h+=`<div class="${cls}" data-d="${ds}" role="button" aria-label="${mo+1}月${d}日${off?(tag==="滿"?"，已約滿":"，不開放"):""}"><span class="d">${d}</span>${dot?'<span class="dot"></span>':(tag&&inR?`<span class="tag">${tag}</span>`:"")}</div>`}
+  h+=`</div><div class="cal-k"><span><i></i>有空檔</span><span>灰色＝休息或約滿</span></div>`;
+  box.innerHTML=h;
+  box.querySelectorAll(".date:not(.off):not(.blank)").forEach(el=>el.onclick=()=>pickDate(el.dataset.d));
+  const P=$("calP"),N=$("calN");
+  if(P)P.onclick=()=>{S.calM=new Date(y,mo-1,1);renderDates()};
+  if(N)N.onclick=()=>{S.calM=new Date(y,mo+1,1);renderDates()};
 }
 function pickDate(ds){
-  S.date=ds;S.time=null;
-  $("dates").querySelectorAll(".date").forEach(e=>e.classList.toggle("sel",e.dataset.d===ds));
-  renderSlots();updateBar();
+  S.date=ds;S.time=null;const d=new Date(ds+"T00:00");S.calM=new Date(d.getFullYear(),d.getMonth(),1);
+  renderDates();renderSlots();updateBar();
 }
 function renderSlots(){
   const busy=(S.busyCache[S.date]||[]).map(b=>[toMin(b.start),toMin(b.end)]);
@@ -633,14 +665,14 @@ $("mineBtn").onclick=()=>{if(S.step===6){go(S.from||1)}else{S.from=S.step===5?1:
 /* ---- 導覽 ---- */
 const LABELS=["","步驟 1／4　選擇項目","步驟 2／4　選擇時間","步驟 3／4　填寫資料","步驟 4／4　確認","",""];
 function go(n){
-  if(n===1&&S.reset){S.reset=false;S.vibe="";$("fVibe").querySelectorAll("button").forEach(x=>x.classList.remove("sel"));state.undecided=false;state.q={};state.a={};state.o={};S.date=null;S.time=null;setMsg("");render();$("dates").querySelectorAll(".date").forEach(e=>e.classList.remove("sel"));$("slots").innerHTML="";$("slotHint").textContent=""}
+  if(n===1&&S.reset){S.reset=false;S.vibe="";$("fVibe").querySelectorAll("button").forEach(x=>x.classList.remove("sel"));state.undecided=false;state.q={};state.a={};state.o={};S.date=null;S.time=null;setMsg("");render();S.calM=null;renderDates();$("slots").innerHTML="";$("slotHint").textContent=""}
   S.step=n;
   document.querySelectorAll("section").forEach(s=>s.classList.toggle("show",s.id==="s"+n));
   document.querySelectorAll("#stepsBar div").forEach((d,i)=>d.classList.toggle("on",i<Math.min(n,4)));
   $("stepLabel").textContent=LABELS[n];
   $("stepsBar").style.display=n>=5?"none":"flex";
   $("mineBtn").textContent=n===6?"返回預約":"我的預約";
-  if(n===2){if(Date.now()-(S.busyAt||0)>20000)refreshBusy();if(!S.date){const f=$("dates").querySelector(".date:not(.off)");if(f)pickDate(f.dataset.d)}else renderSlots()}
+  if(n===2){if(Date.now()-(S.busyAt||0)>20000)refreshBusy();if(!S.date){const f=firstFree();if(f)pickDate(f)}else renderSlots()}
   if(n===4){$("summary").innerHTML=summaryHTML();$("policy").innerHTML=policyHTML()}
   if(n===6) loadMine();
   window.scrollTo({top:0,behavior:"smooth"});updateBar();
