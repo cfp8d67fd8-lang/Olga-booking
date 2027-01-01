@@ -193,7 +193,7 @@
     <section id="s1">
       <h2>選擇項目</h2>
       <div class="opts">
-        <div class="grp"><span>妳現在的髮長</span><div class="seg lseg" id="len"></div></div>
+        <div class="grp"><span>妳現在的髮長</span><div class="seg lseg" id="len"></div><small class="hint2">會以修剪過後的長度計價。</small></div>
         <div class="grp"><span>身分</span><div class="seg" id="stu"></div></div>
         <div class="grp"><span>今天要剪髮嗎？</span><div class="seg" id="cutq"></div><small class="hint2">剪髮都含洗髮，選「要剪髮」就不用另外加購洗髮。</small></div>
       </div>
@@ -322,7 +322,7 @@ const MENU=[
     {n:"補漂",o:[1000,1200,1500,2000],od:["新生髮 3 公分以內","新生髮 3 公分以上","新生髮 5 公分以上","新生髮 10 公分"]}]}
 ];
 const LENS=["XS","S","M","L"];
-const LDESC=["男生／耳上","肩上","肩下","胸部長度"];
+const LDESC=["男生／耳上","肩上","未碰胸、胸上","碰胸、齊胸下"];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>Math.round(n).toLocaleString("zh-TW");
